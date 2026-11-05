@@ -1,11 +1,11 @@
 # Governing a data platform: what the work actually involves
 
 A field guide to building governance that holds, written from one complete build on
-Databricks Unity Catalog — and from the things that went wrong in it.
+Databricks Unity Catalog and from the things that went wrong in it.
 
 This is not a walkthrough. [The runbook](RUNBOOK.md) is the walkthrough: design, controls, and
 how each one was verified, with [every statement](sql/) in run order. This document is about
-the decisions underneath — the ones that are the same on any platform, and the ones where
+the decisions underneath, both the ones that are the same on any platform and the ones where
 this platform will surprise you.
 
 ---
@@ -44,11 +44,11 @@ suite that checks the whole thing in one pass. Every control was tested by signi
 kind of user.
 
 **What was not.** Metastore creation and identity federation are documented rather than
-performed — they need account-level access this build did not have. Controls are mapped to
+performed, because they need account-level access this build did not have. Controls are mapped to
 SOC 2 criteria, but a mapping is not an assessment: nothing here evidences that a control
 operated over a period, which is what an audit asks. Nothing here ran at enterprise scale, on real personal data, or under
 a change-management process. **Where this guide states a limit, it is a limit of this build
-unless it says otherwise** — and it tries hard to say which.
+unless it says otherwise**, and it tries hard to say which.
 
 **Who it is for.** Someone about to build the same thing, or about to review someone else's.
 It assumes you can read SQL but not that you know Unity Catalog. Where it names a platform
@@ -73,8 +73,8 @@ Ask *"why is this table restricted?"* six months later and the honest answer is 
 restricted when I got here."*
 
 Everything downstream derives from this document. The schema layout, the tag vocabulary, the
-privilege matrix and the masking rules are all implementations of decisions recorded here —
-and when one of them is questioned, this is what you point at.
+privilege matrix and the masking rules are all implementations of decisions recorded here.
+When one of them is questioned, this is what you point at.
 
 ### The template
 
@@ -83,10 +83,10 @@ Six questions. They take an afternoon with the right people and they save weeks.
 | Question | Why it decides something | Answered here as |
 |---|---|---|
 | **Who consumes this data?** | Determines the persona list, which becomes the group list, which becomes the privilege matrix | Data engineers, analysts, auditors |
-| **Which decisions does it serve?** | Tells you which columns must stay *useful* after protection — the constraint that rules out "mask everything" | Revenue reporting by region and month; customer segmentation |
+| **Which decisions does it serve?** | Tells you which columns must stay *useful* after protection, which is the constraint that rules out "mask everything" | Revenue reporting by region and month; customer segmentation |
 | **Which rules apply?** | Drives the classification taxonomy and the retention questions | Personal data handling; internal analytics only |
 | **What may each role see?** | Becomes the row filters and column masks, and the thing you test against | Analysts: no raw identifiers, own region only. Auditors: metadata and access history, no data |
-| **Who owns the data?** | Ownership is a *governance* decision, not an administrative one — see §5 | A team, never a person |
+| **Who owns the data?** | Ownership is a *governance* decision, not an administrative one (see §5) | A team, never a person |
 | **What must remain possible?** | The most-skipped question, and the one that prevents unusable protection | Counting customers, joining orders, analysing age distribution |
 
 That last question deserves its own paragraph. **Protection that destroys the analytic value
@@ -98,7 +98,7 @@ stakeholder complains. It is also the question that produces the interesting des
 - Hashing a national ID consistently means records can still be counted and joined without
   any of them naming a person.
 - Storing a birth **year** instead of a birth date supports age analysis and removes the
-  identifying precision entirely — and nothing has to be masked, because nothing sensitive was
+  identifying precision entirely. Nothing has to be masked, because nothing sensitive was
   stored. (§4 and §7 both return to this.)
 
 Each of those is a business answer, not a technical one. An engineer can implement any of
@@ -108,7 +108,7 @@ them; only the business can say which is acceptable.
 
 Write the answers as statements about what each role may see, and you have written the test:
 sign in as that role and check. That is the entire persona-testing method, and it is why the
-sixth question matters — *"analysts can still compute average age"* is as much a test as
+sixth question matters, since *"analysts can still compute average age"* is as much a test as
 *"analysts cannot see birth dates."*
 
 ---
@@ -116,7 +116,7 @@ sixth question matters — *"analysts can still compute average age"* is as much
 ## 3. The words you need
 
 Governance decisions get signed off by people who do not use the platform. If a decision
-cannot be stated without jargon, it cannot be approved — and what gets approved instead is a
+cannot be stated without jargon, it cannot be approved, and what gets approved instead is a
 vague version that everyone interprets differently.
 
 These are the distinctions that actually caused confusion during this build. Each one is a
@@ -126,16 +126,16 @@ place where two words that sound interchangeable are not.
 |---|---|---|
 | **Privilege** | A specific right on a specific object: `SELECT` on this schema | Often used loosely for all three of the next rows |
 | **Permission** | The everyday word for the same thing. Fine in conversation, imprecise in a matrix | Say *privilege* when writing the matrix |
-| **Ownership** | A property of an object naming who controls it. **Not a privilege** — the owner bypasses the rules you write | People assume an owner is "just an admin". Owners are exempt from their own masks, which is why owner-run tests prove nothing (§8) |
+| **Ownership** | A property of an object naming who controls it. **Not a privilege**, since the owner bypasses the rules you write | People assume an owner is "just an admin". Owners are exempt from their own masks, which is why owner-run tests prove nothing (§8) |
 | **Entitlement** | Account-level capability, like access to compute | Separate from data access entirely: a user can hold every data privilege and still be unable to run a query |
-| **Group** | The thing privileges are granted to | Grant to groups, never to people — a privilege granted to a person is invisible in any review that reads the matrix |
-| **Role** | A business concept — "analyst" — that you *implement* as a group | Keep the distinction: the role is in the business document, the group is in the platform |
+| **Group** | The thing privileges are granted to | Grant to groups, never to people. A privilege granted to a person is invisible in any review that reads the matrix |
+| **Role** | A business concept, such as "analyst", that you *implement* as a group | Keep the distinction: the role is in the business document, the group is in the platform |
 
 And two platform-specific pairs that look identical and are not:
 
 | | |
 |---|---|
-| **`BROWSE` vs `USE CATALOG`** | `BROWSE` lets someone see that an object *exists* — names, tags, descriptions — without reading it. `USE CATALOG` is a prerequisite for reading. They are not a hierarchy, and granting one does not imply the other. This cost real time here: an auditor was given metadata discovery and still could not read their own audit log |
+| **`BROWSE` vs `USE CATALOG`** | `BROWSE` lets someone see that an object *exists* (its name, tags and description) without reading it. `USE CATALOG` is a prerequisite for reading. They are not a hierarchy, and granting one does not imply the other. This cost real time here: an auditor was given metadata discovery and still could not read their own audit log |
 | **Mask vs filter vs policy** | A **mask** changes values in a column. A **filter** removes rows. A **policy** is the rule that attaches either one to objects based on their tags. One policy covers every table with a matching tag, including tables that do not exist yet |
 
 > **Coming from Snowflake?** *Role* means something much stronger in Snowflake: roles are the
@@ -144,7 +144,7 @@ And two platform-specific pairs that look identical and are not:
 > role hierarchy that is not there.
 
 **One usage rule worth adopting.** Say *"the analyst group may read silver"*, never *"the
-analyst has access to silver."* Access to *what* — the schema, the rows, the values? This
+analyst has access to silver."* Access to *what*? The schema, the rows, the values? This
 build had a control that granted access to a table, applied a mask to its contents, and
 filtered its rows, and all three were correct while the sentence *"analysts have access to
 customers"* was true and useless.
@@ -155,7 +155,7 @@ customers"* was true and useless.
 
 In a tag-driven model, classification is not documentation. It is the thing the controls match
 on: a policy says *"wherever a column is labelled as an email address, mask it this way"*, and
-that rule then applies to every table carrying such a column — including tables that do not
+that rule then applies to every table carrying such a column, including tables that do not
 exist yet. Get the labels wrong and every control downstream is wrong with them, silently.
 
 ### Two keys, not one
@@ -169,14 +169,14 @@ keep immediately:
 | `pii_type` | **How it is protected** | `name` · `email` · `phone` · `national_id` · `address` · `dob` · `payment_card` |
 
 They are orthogonal. Two columns can share a sensitivity and need entirely different
-treatment — an email is partially maskable, a national ID is not — and two columns can share a
+treatment (an email is partially maskable, a national ID is not), and two columns can share a
 masking method while differing in who may see them. Collapse them into one key and you get a
 vocabulary that grows by multiplication, one value per combination, which nobody can reason
 about by the time it has fifteen entries.
 
 **Tag every column, including the harmless ones.** A column with no tag is ambiguous in
 exactly the wrong way: it could be non-sensitive, or it could be unassessed. Tagging
-everything makes a missing tag mean one thing — *nobody has looked at this yet* — which is the
+everything makes a missing tag mean only one thing, that *nobody has looked at this yet*. That is the
 only reading a coverage check can act on. `internal` is a classification, not an absence of
 one.
 
@@ -193,7 +193,7 @@ already knows. A description that says *"customer email"* adds nothing. One that
 cased so counts are honest; masked to first letter plus domain for analysts, which keeps
 provider analysis possible"* tells a reviewer what the control costs and what it preserves.
 
-### Read the values from the data — then get the definitions from the business
+### Read the values from the data, then get the definitions from the business
 
 Two failures here, and they are different failures.
 
@@ -201,14 +201,14 @@ Two failures here, and they are different failures.
 status vocabulary matched **zero rows**. The real values were nothing like the guess. One
 `SELECT status, COUNT(*) … GROUP BY status` would have prevented it, and it costs nothing.
 Worse, the same pass dropped a currency from a six-value list that had *already been verified*
-earlier in the same project — **a verified list that exists anywhere you control should be
+earlier in the same project. **A verified list that exists anywhere you control should be
 copied, never retyped.**
 
 **The second is trusting the data as the authority.** Reading values out of the data tells you
 what is *present*. It never tells you what is *allowed*, or what each value *means*. Three ways
 a data-derived vocabulary is wrong even when it is accurate:
 
-- a valid value **absent from today's data** — a status the business uses quarterly — becomes a
+- a valid value **absent from today's data**, such as a status the business uses quarterly, becomes a
   constraint that rejects legitimate rows;
 - a value **present in the data may itself be the defect**, and observing it ratifies it;
 - the **semantics** are not in the data at all. Does `cancelled` mean the customer cancelled,
@@ -220,7 +220,7 @@ This applies to this build's own SQL, and the guide says so rather than hiding i
 constraints here derive their allowed values from **observed synthetic data**, which makes them
 a demonstration of the mechanism rather than a governed vocabulary. In a real engagement each
 list is a business sign-off, versioned, with a named owner, and changing it is a
-change-controlled event — because a constraint turns a vocabulary into something that can
+change-controlled event, because a constraint turns a vocabulary into something that can
 reject production writes. **Deriving an enforced rule from a sample is how yesterday's data
 becomes tomorrow's policy without anyone deciding.**
 
@@ -229,7 +229,7 @@ becomes tomorrow's policy without anyone deciding.**
 This is the one that will catch you, and it is covered in full in §7 because it is an instance
 of a larger pattern. The short version: **copying a table into another layer can carry its
 descriptions while dropping its sensitivity tags.** The copy then looks documented and is
-unprotected — and looks *more* trustworthy than an undocumented one.
+unprotected, and it looks *more* trustworthy than an undocumented one.
 
 Re-check classification after every operation that creates a table from another table. Not
 because the platform is unreliable, but because the failure is invisible from the outside: the
@@ -258,7 +258,7 @@ and **a matrix that lists only what you granted describes a system that does not
 
 The practical rule: **enumerate the defaults before granting anything**, decide which to keep,
 and record the revocations in the matrix alongside the grants. A revocation is a design
-decision and deserves the same visibility — this build revoked `BROWSE` from `account users`
+decision and deserves the same visibility. This build revoked `BROWSE` from `account users`
 deliberately, and the state-assertion suite now checks that it has stayed revoked, because a
 silently restored default would be invisible to every data-level check.
 
@@ -270,14 +270,14 @@ Granting to a **group** rather than a person keeps the matrix readable: a privil
 directly to an individual does not appear in any review that reads the group list. This is
 standard and most teams do it.
 
-Ownership is the one that slips. An **owner bypasses the controls you write** — masks, filters,
-the lot — so ownership is a governance decision, not an administrative detail. Assign it to a
+Ownership is the one that slips. An **owner bypasses the controls you write** (masks, filters,
+the lot), so ownership is a governance decision, not an administrative detail. Assign it to a
 group so that the exemption belongs to a role rather than to whoever happened to run the
 `CREATE` statement.
 
 > **Ownership does not apply forward in time.** This is the single most repeatable finding in
 > this build. Transferring ownership of a catalog and its schemas to a group does **not** make
-> future objects owned by that group — anything created afterwards belongs to its creator.
+> future objects owned by that group. Anything created afterwards belongs to its creator.
 > Six tables ended up personally owned here before anyone noticed, and it was noticed by
 > accident, on a screenshot, because no query in the test suite had ever asked who owns
 > anything. **It then happened again**, months later, in a phase written by someone who knew
@@ -285,14 +285,14 @@ group so that the exemption belongs to a role rather than to whoever happened to
 
 The lesson is not "remember to check ownership." Nobody remembers. The lesson is that
 **ownership needs a standing check that runs after every build**, and that the check should
-expect *a named set of exceptions rather than zero* — this build has exactly one legitimate
+expect *a named set of exceptions rather than zero*. This build has exactly one legitimate
 exception, an audit view that must retain an owner able to read the system tables. A check
 written to expect zero would flag it forever, and the obvious way to silence that warning is
 to transfer it, which breaks the audit view.
 
 > **Coming from Snowflake?** Ownership transfers differently and the inheritance intuition
-> does not carry. More importantly, Snowflake's `MANAGED ACCESS` schema — where only the
-> schema owner grants privileges — has no direct equivalent here, so the discipline of
+> does not carry. More importantly, Snowflake's `MANAGED ACCESS` schema, where only the
+> schema owner grants privileges, has no direct equivalent here, so the discipline of
 > granting through groups is enforced by convention rather than by the platform.
 
 ---
@@ -313,23 +313,23 @@ routinely spoken of as one thing:
 
 | | Reversible by | Failure mode |
 |---|---|---|
-| **Masking** | Policy — the value is present, the platform hides it | Drop the policy, grant the wrong role, or query as the owner, and it is right there |
-| **Pseudonymization** | The key — or by brute force when the keyspace is small | A hash with no secret over customer IDs like `C00001`–`C05000` is reversible in about a second |
-| **Anonymization** | Nothing — the information needed to reverse it was never written | Over-generalisation destroys analytic value |
+| **Masking** | Policy. The value is present and the platform hides it | Drop the policy, grant the wrong role, or query as the owner, and it is right there |
+| **Pseudonymization** | The key, or by brute force when the keyspace is small | A hash with no secret over customer IDs like `C00001`–`C05000` is reversible in about a second |
+| **Anonymization** | Nothing. The information needed to reverse it was never written | Over-generalisation destroys analytic value |
 
 That middle row is where the business decision lives. A hashed identifier *feels* anonymous.
 It is a join key, and a join key is a re-identification path waiting for a second dataset. If
 linkage is genuinely needed, the honest answer is a pseudonymized table **labelled as such**,
 with the secret held somewhere the readers of that table cannot reach.
 
-**And anonymizing changes who may read the data — which means it also bypasses scope controls.**
+**And anonymizing changes who may read the data, which means it also bypasses scope controls.**
 This build's analyst is restricted to European customers in the curated layer and can read
 all-region totals from the anonymized table, because the row filter matches on a tag that
 table deliberately does not carry. Whether that is correct depends entirely on what the
 restriction was meant to mean:
 
-- *may not see European customers' personal data* — then it is fine;
-- *may not know about non-European customers* — then it is a violation that passes every
+- If it means *may not see European customers' personal data*, it is fine.
+- If it means *may not know about non-European customers*, it is a violation that passes every
   technical control.
 
 Those two readings are identical in a privilege matrix and opposite in consequence. **No check
@@ -341,21 +341,21 @@ policy, because the policy cannot express it.
 | Decision | The question | Note |
 |---|---|---|
 | **Exemptions and break-glass** | Who is exempt from the controls, and is that visible? | Owners are exempt by construction. Make that an explicit, documented path rather than a side effect |
-| **Metadata: discoverable or confidential?** | May people see that a table *exists* without reading it? | Genuinely two-sided — discoverability serves data literacy, and a table name can itself be sensitive |
+| **Metadata: discoverable or confidential?** | May people see that a table *exists* without reading it? | Genuinely two-sided. Discoverability serves data literacy, and a table name can itself be sensitive |
 | **Who may see which regions** | Row-level scope | Needs the *meaning* stated, per the anonymization trap above |
-| **Audit retention** | How long is access history kept, and who may read it? | Note the log carries real identities — it is usually the only object in a governance build holding genuine personal data |
+| **Audit retention** | How long is access history kept, and who may read it? | Note the log carries real identities. It is usually the only object in a governance build holding genuine personal data |
 | **What the quarantine holds, and who reads it** | Rejected rows keep the defects *and* the original values | This build keeps them readable by analysts deliberately: the count is a data-quality signal. It is a decision, not an oversight, and it is recorded as one |
 
 ### How to tell the difference
 
 A useful test: **if two competent engineers could implement it differently and both be right,
 it is a business decision.** Whether to enforce k-anonymity at all is a business decision.
-Whether `k` is 5, 10 or 20 is a business decision — 5 is a convention, not a law, and a
+Whether `k` is 5, 10 or 20 is a business decision. A `k` of 5 is a convention, not a law, and a
 genuinely public release usually needs more. Whether the constraint is expressed as a `CHECK`
 or in the pipeline is a technical one.
 
 Write the business answers down next to the implementation. Not in a separate governance
-document nobody opens — **in the column description, in the policy comment, in the table's own
+document nobody opens, but **in the column description, in the policy comment, in the table's own
 metadata**, where the next person to change the rule will actually encounter it.
 
 ---
@@ -371,7 +371,7 @@ propagates, survives operations, and is queryable through the catalog. Enforcing
 not reliably do any of those.
 
 It matters because **your governance reporting is built on the descriptive layer.** Coverage
-dashboards, audit exports and review checklists all read the catalog — so they see the half
+dashboards, audit exports and review checklists all read the catalog, so they see the half
 that behaves well and are blind to the half that does the actual protecting. The reporting
 systematically overstates how governed you are, and it does so most confidently where it is
 most wrong.
@@ -380,7 +380,7 @@ Four instances, sharing no code path:
 
 ### 1. Copying a table carries its descriptions and drops its tags
 
-`CREATE TABLE … AS SELECT` — the ordinary way a pipeline builds a curated table — preserves
+`CREATE TABLE … AS SELECT`, the ordinary way a pipeline builds a curated table, preserves
 column comments and loses column tags. The new table therefore arrives fully documented and
 entirely unclassified, and no policy matches it because the policies match on tags.
 
@@ -390,18 +390,18 @@ suspicion; a documented, unprotected one does not. This is worse than losing bot
 *Why it happens is worth understanding, because it predicts the behaviour:* classification is
 a property of the **column definition**, not of the data. A `CREATE … AS SELECT` writes a new
 definition, so the tags do not come along. An `INSERT OVERWRITE` into the existing table keeps
-the definition and therefore keeps every tag and comment — verified here by diffing every tag
+the definition and therefore keeps every tag and comment. That was verified here by diffing every tag
 and comment before and after, not by counting them.
 
 ### 2. The catalog lists the constraints that do nothing and omits the ones that work
 
-`information_schema` reports primary and foreign keys — which Databricks does **not** enforce —
+`information_schema` reports primary and foreign keys, which Databricks does **not** enforce,
 and does not report `CHECK` constraints, which it **does** enforce. The view that would carry
 them is documented as reserved for future use and returns nothing.
 
 So a coverage query over the catalog sees the decorative constraints and misses the enforcing
 ones. The enforced rules live in table properties as `delta.constraints.<name>`, readable with
-`SHOW TBLPROPERTIES` — and that command returns a result set which is **not a relation**, so it
+`SHOW TBLPROPERTIES`. That command returns a result set which is **not a relation**, so it
 cannot be joined, unioned or compared. An automated state check can assert the *invariant* a
 constraint protects; it cannot assert that the constraint exists.
 
@@ -412,7 +412,7 @@ suite that omits it silently is worse than one that names the hole.
 ### 3. The documented alternative to policies is weaker at being audited
 
 Views cannot carry row filters or column masks at all. The documented alternative is a
-**dynamic view** — access logic written into the view's SQL — and the vendor names its own
+**dynamic view**, with the access logic written into the view's SQL, and the vendor names its own
 drawbacks ([ABAC vs table-level filters and
 masks](https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/abac-vs-rls-cm)).
 Snowflake's `SECURE VIEW` has no Unity Catalog equivalent; see [SNOWFLAKE.md](SNOWFLAKE.md) for
@@ -428,7 +428,7 @@ identical; the auditability is not.
 
 ### 4. Enforcement metrics land somewhere else again
 
-Pipeline quality expectations record their results in a pipeline event log — a fourth
+Pipeline quality expectations record their results in a pipeline event log. That is a fourth
 location, separate from the catalog, from table properties and from the policy list. Nothing
 joins them. Answering *"what is enforced on this table, and is it working?"* means querying
 four different places in three different ways, and only one of them is the catalog everyone
@@ -438,8 +438,8 @@ thinks of as the governance surface.
 
 - **Never infer enforcement from the catalog.** Coverage of tags and descriptions is evidence
   about description, and nothing more.
-- **Keep an inventory of enforcing metadata that the catalog cannot show you** — constraints,
-  policies, expectations — and check it separately. It will be a manual list. Write it down
+- **Keep an inventory of enforcing metadata that the catalog cannot show you** (constraints,
+  policies, expectations) and check it separately. It will be a manual list. Write it down
   rather than pretending the automated report covers it.
 - **Prefer mechanisms whose state is queryable** when the choice is otherwise even. A tag-
   matched policy you can enumerate beats logic embedded in a view you cannot.
@@ -486,25 +486,25 @@ control. This is the cheapest and most effective move available: create one extr
 it to each persona group in turn, and read. It found every access defect here, and none of
 them were visible any other way.
 
-*Practical warning:* if you run two browser sessions, make them visually distinct — different
-themes — and still confirm with `current_user()` in the same pane before trusting a result.
+*Practical warning:* if you run two browser sessions, make them visually distinct with different
+themes, and still confirm with `current_user()` in the same pane before trusting a result.
 Screenshots from two sessions are indistinguishable, and misreading which identity produced a
 result caused two wrong findings here before it was caught.
 
 **2. Give every absence-shaped check a positive control.** If a clean result means *zero rows*,
 the check must also assert how many objects it expected to inspect. Otherwise a narrowed
-identity, a filter bug or a permission change produces a *greener* report — less access looking
+identity, a filter bug or a permission change produces a *greener* report, with less access looking
 like better governance. State the expected number and let seeing fewer be a failure.
 
 **3. Verify in two parts, and say which you did.** Firing proves a check *works*; only
 switching it off proves it was *needed*. A check can fire correctly on a seeded fault and still
-be worthless because something else already caught it — that is dead code that looks
+be worthless because something else already caught it. That is dead code that looks
 well-tested. Run both halves, and when reporting a control, state which half you actually ran.
 
 **4. Never let a check's failure path and its negative result be the same value.** A query that
 returns zero rows when it finds nothing *and* zero rows when it cannot see anything cannot
-distinguish them, and it will report the reassuring one. Return three outcomes where you can —
-found, absent, could not determine — and make the third loud.
+distinguish them, and it will report the reassuring one. Return three outcomes where you can
+(found, absent, could not determine) and make the third loud.
 
 ### The worked example
 
@@ -520,7 +520,7 @@ and not yet run in that form.
 
 **The split is the point.** Writing the assertions directly means getting the expected values
 from one of two bad places: memory, which invents a state that was never designed, or the
-live system, which ratifies whatever is currently there — defects included — and then passes
+live system, which ratifies whatever is currently there, defects included, and then passes
 forever because it is comparing the system against itself. Discovery first, then judge each
 result as a design constant, an invariant or a fixture fact, then assert only the first two.
 
@@ -528,7 +528,7 @@ Two things about it are worth more than the suite itself.
 
 **It was built from the design, not from the phases.** Per-phase checks verify what that phase
 was thinking about. The two defects this suite found on its first run were both in objects
-created by a phase that was thinking about something else — one unclassified, one personally
+created by a phase that was thinking about something else. One was unclassified, the other personally
 owned. **A whole-state check is the only thing that catches what no phase had in mind.**
 
 **It was fault-seeded before it was trusted.** Ten controls were each given the defect they
@@ -536,14 +536,14 @@ claim to catch; all ten fired; every seed was reversed and the reversal verified
 twenty green rows on a build already believed correct were worth nothing.
 
 And the honest part: **the suite failed four times on its first run, and every failure was the
-suite's own defect rather than the system's** — a dropped value in an expected list, a filter
+suite's own defect rather than the system's**. The four were a dropped value in an expected list, a filter
 testing `IS NULL` against a column holding the string `'NONE'`, a missing exclusion in one
 branch of a union, and a check rendering its good news as a blank cell. Three of those four
 would have produced **false confidence** rather than a false alarm.
 
 Which is the last rule, and the one to carry into any review: **an assertion suite has exactly
 the failure modes of the code it checks.** The first question on any red row is not *what is
-broken* — it is *which side is wrong*.
+broken*. It is *which side is wrong*.
 
 ---
 
@@ -558,12 +558,12 @@ will lose a day, and most of them have a sound reason behind them once you know 
 ### Rebuilding a governed table
 
 **Expected:** a table can be rebuilt in place.
-**Actual:** `CREATE OR REPLACE TABLE` is refused — `CANNOT_DROP_TAGGED_COLUMN`. Replacing a
+**Actual:** `CREATE OR REPLACE TABLE` is refused with `CANNOT_DROP_TAGGED_COLUMN`. Replacing a
 table drops its columns, and a governed-tagged column cannot be dropped. `DROP TABLE` on the
 same object succeeds in a second.
 
 **So the guard blocks the one path that would have preserved the classification and permits
-both paths that discard it** — and the error text routes you toward `DROP` + `CREATE`, because
+both paths that discard it**, and the error text routes you toward `DROP` + `CREATE`, because
 that is what makes it go away. The correct answer is `INSERT OVERWRITE`, which keeps the column
 definitions and therefore keeps every tag and comment. See [`sql/09_silver.sql`](sql/09_silver.sql).
 
@@ -571,7 +571,7 @@ definitions and therefore keeps every tag and comment. See [`sql/09_silver.sql`]
 
 **Expected:** filtering bad rows out of a parent table protects the children built from it.
 **Actual:** it orphans them. Rejecting 60 customers from the curated layer left 237 orders
-pointing at customers that no longer existed there — because the orders build was joining to
+pointing at customers that no longer existed there, because the orders build was joining to
 the *raw* layer, where those customers still existed.
 
 The fix is to join child to parent **within the same layer**, so the child inherits the
@@ -582,8 +582,8 @@ next layer must filter on the previous layer's output, not on the source.** See
 ### Dropping a materialized view is not transitive
 
 **Expected:** dropping an object removes what it created.
-**Actual:** creating one materialized view creates **three** objects — the view, a backing
-table, and a pipeline event log, the last two undeclared and unnamed by the statement.
+**Actual:** creating one materialized view creates **three** objects (the view, a backing
+table, and a pipeline event log), the last two undeclared and unnamed by the statement.
 Dropping the view leaves the other two behind as orphans in a governed schema.
 
 They can be removed by hand, and they can be classified like any table. But a schema's object
@@ -598,7 +598,7 @@ after pipeline work, not only after table work.** See
 build that was dropped and replaced sits beside the corrected one, with nothing marking which
 is live. An auditor reading it raw gets every answer the table has ever had.
 
-The UI is not silent about this — the graph has a time-window selector — but the **system
+The UI is not silent about this (the graph has a time-window selector), but the **system
 table applies no window by default**, so SQL-based lineage queries and anything built on them
 return every edge ever recorded. **Lineage answers "what has ever fed this"; only a timestamp
 filter turns it into "what feeds this."** See [`sql/10_gold_lineage.sql`](sql/10_gold_lineage.sql).
@@ -606,8 +606,8 @@ filter turns it into "what feeds this."** See [`sql/10_gold_lineage.sql`](sql/10
 ### File-to-table lineage has no source table
 
 **Expected:** every lineage edge names a source and a target.
-**Actual:** an edge from a file to a table carries a null source table, so the obvious query —
-join source to target — silently drops the ingestion boundary. The point where external data
+**Actual:** an edge from a file to a table carries a null source table, so the obvious query
+(join source to target) silently drops the ingestion boundary. The point where external data
 enters your governed estate is the edge most worth auditing, and it is the one a naive query
 omits.
 
@@ -617,14 +617,14 @@ omits.
 **Actual:** an `entity_type` column returned a value its own comment does not list.
 
 This is the vendor committing, in the documentation for the field, the same error §4 warns
-against. **A documented enumeration is a claim about the data, not the data** — validate
+against. **A documented enumeration is a claim about the data, not the data**. Validate
 against the data even when the source of the list is the platform itself.
 
 ### Scope leaks where values do not
 
 **Expected:** an aggregate layer with no personal data needs no classification.
-**Actual:** an untagged aggregate can leak **scope** rather than values — which rows were
-included, which segment a figure covers — and that is invisible to a review asking *"does this
+**Actual:** an untagged aggregate can leak **scope** rather than values (which rows were
+included, which segment a figure covers), and that is invisible to a review asking *"does this
 hold PII?"* because the answer is honestly no.
 
 Classify aggregates for what they reveal about the population, not for what they store.
@@ -634,7 +634,7 @@ Classify aggregates for what they reveal about the population, not for what they
 **Expected:** re-running a script is harmless.
 **Actual:** a section that revokes access, changes a schema, then restores access will, on a
 second run, revoke successfully and then **fail on the statement that operates on the
-already-changed object** — stopping after the revoke and before the restore. Two roles lost
+already-changed object**, stopping after the revoke and before the restore. Two roles lost
 read access and nothing reported it.
 
 It failed *because* the change had already been applied, so the re-run was guaranteed to
@@ -649,7 +649,7 @@ and stop if it does not hold.
 schema.
 **Actual:** `ALTER TABLE … ADD COLUMN` appends to the **end**; the obvious edit to a build
 script replaces the old column **in place**. `INSERT OVERWRITE` matches columns by **position**.
-The next scheduled load would have written birth years into a consent flag — quietly, with no
+The next scheduled load would have written birth years into a consent flag, quietly, with no
 type error to stop it.
 
 Each file was correct read on its own. **Only the pair was wrong, and nothing in the platform
@@ -659,7 +659,7 @@ compares them.**
 
 ## 10. What only shows up when you use it
 
-Findings with no documentation problem behind them — they simply do not appear until someone
+These findings have no documentation problem behind them. They simply do not appear until someone
 runs the thing. Collected here because they cost time and none of them is discoverable by
 reading.
 
@@ -669,7 +669,7 @@ A group membership change reached the compute gate before it reached the functio
 reports membership: queries ran while `is_account_group_member()` still returned false.
 
 **A denial observed during that window looks exactly like a correctly-enforced denial.**
-Re-check membership until it reads true before trusting any access test — and in a guide or a
+Re-check membership until it reads true before trusting any access test. In a guide or a
 runbook, **state the wait explicitly**. Users get anxious about whether access has actually
 been granted, and a document that omits the delay turns a normal propagation lag into a
 suspected misconfiguration.
@@ -683,8 +683,8 @@ with the table. If you verify a load by looking at that tab, verify it with `COU
 
 `SHOW GRANTS` displays `USE SCHEMA`; `information_schema` stores `USE_SCHEMA`. Same catalog,
 same privilege, space versus underscore. An expected-value list built from one surface will
-mismatch every row when compared against the other — eleven of nineteen, in this build's
-assertion suite.
+mismatch every row when compared against the other (eleven of nineteen in this build's
+assertion suite).
 
 The same inconsistency appears in column names: `information_schema.tables` names the schema
 column `table_schema`, while `information_schema.column_tags` names it `schema_name`. A query
@@ -692,14 +692,14 @@ joining them needs both spellings.
 
 ### `DROP POLICY` takes no `IF EXISTS`
 
-Unlike `DROP TABLE`, `DROP VIEW` and `DROP FUNCTION`, the ABAC form has no `IF EXISTS` clause —
-the parser reads `IF` as the policy name. **Policy teardown cannot be made idempotent the way
+Unlike `DROP TABLE`, `DROP VIEW` and `DROP FUNCTION`, the ABAC form has no `IF EXISTS` clause,
+and the parser reads `IF` as the policy name. **Policy teardown cannot be made idempotent the way
 table teardown can**, so a re-runnable environment script will error on an already-dropped
 policy rather than passing quietly.
 
 ### A failing statement cancels everything after it
 
-In a batch, an error stops execution — so in a test suite that deliberately contains expected
+In a batch, an error stops execution, so in a test suite that deliberately contains expected
 denials, **a denial silently cancels every check below it.** A suite can report a pass having
 skipped half of it. Run positive controls separately from anything expected to fail.
 
@@ -712,7 +712,7 @@ script.
 
 Removing a masking rule means dropping the **policy**, dropping the **function** it calls, and
 removing the **value from the governed tag's allowed list**. Doing only the first two leaves a
-vocabulary entry with nothing behind it — so a column can be tagged tomorrow for a control
+vocabulary entry with nothing behind it, so a column can be tagged tomorrow for a control
 retired today, and it will pass every coverage check as a classified column while being
 protected by nothing.
 
@@ -722,8 +722,8 @@ write time and names the allowed values in the error.
 ### Governed tags carry their vocabulary twice
 
 A governed tag has an enforced list of allowed values **and** a free-text description that
-usually lists them too. Nothing keeps the two in step. Here they disagreed for days — the
-description listed seven values while the policy enforced eight — and the description is what
+usually lists them too. Nothing keeps the two in step. Here they disagreed for days (the
+description listed seven values while the policy enforced eight), and the description is what
 a human reads to learn what is allowed.
 
 ### Features can be present and simply unused

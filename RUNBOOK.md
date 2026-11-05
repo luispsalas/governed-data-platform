@@ -64,7 +64,7 @@ reconstructed rather than recovered, and are marked as such in the script.
 ## 1. What this is
 
 A record of building a governed data platform on Databricks Unity Catalog: the decisions, the
-statements that implemented them, and — the part that matters — **how each control was
+statements that implemented them, and, most importantly, **how each control was
 confirmed to actually work.**
 
 Every claim here was tested by signing in as a second user and checking what they could
@@ -109,7 +109,7 @@ column names, so they apply automatically to tables that do not exist yet.
 | Schema | Holds | Who reads it |
 |---|---|---|
 | `landing` | Files exactly as received, in a volume | Engineers |
-| `bronze` | Those files as tables, still untouched — every column stored as text | Engineers |
+| `bronze` | Those files as tables, still untouched, with every column stored as text | Engineers |
 | `silver` | Typed, validated, one row per thing. Bad rows set aside with a reason | Engineers, analysts *(masked)* |
 | `gold` | Business aggregates. No individuals, only groups | Engineers, analysts *(masked)* |
 | `governance` | The masking rules themselves, and the audit log view | Nobody reads data here |
@@ -117,7 +117,7 @@ column names, so they apply automatically to tables that do not exist yet.
 **Why bronze stores everything as text:** type inference is a silent data-loss mechanism. A
 postcode of `01234` becomes the number `1234`, and nothing reports it. Bronze preserves
 exactly what arrived; silver is where types are asserted deliberately. This was verified
-rather than assumed — 409 postcodes and 447 national IDs with leading zeros survived
+rather than assumed, since 409 postcodes and 447 national IDs with leading zeros survived
 ingestion, matching the counts taken from the source files.
 
 **Why `governance` is a separate schema:** policy logic is not business data. Keeping the
@@ -127,8 +127,8 @@ records are not the same people who can rewrite the rules governing them.
 ### Layer boundaries are where sensitivity drops
 
 Landing, bronze and silver all hold directly identifying values and are classified
-`restricted`. Gold holds only aggregates and is `internal`. That reduction — at the point
-where data stops describing individuals — is the single most important boundary in the
+`restricted`. Gold holds only aggregates and is `internal`. That reduction, at the point
+where data stops describing individuals, is the single most important boundary in the
 design, and it is visible in the lineage captures in `images/`.
 
 ---
@@ -157,7 +157,7 @@ Two labels, deliberately doing different jobs.
 ### Why two labels and not one
 
 They answer different questions and change for different reasons. `classification` is a
-**business judgment** about sensitivity — a compliance officer can review it without knowing
+**business judgment** about sensitivity, which a compliance officer can review it without knowing
 any SQL. `pii_type` is a **technical instruction** that selects a masking function. Merging
 them would mean a stakeholder reviewing sensitivity had to also approve implementation
 detail, and every new masking approach would force a change to the sensitivity scheme.
@@ -165,14 +165,14 @@ detail, and every new masking approach would force a change to the sensitivity s
 The distinction between `restricted` and `confidential` is the one worth arguing over. A
 postcode identifies nobody. A postcode with a birth date and a gender identifies a great
 many people. Labeling quasi-identifiers separately is what makes it possible to later ask
-*"which columns, in combination, could re-identify someone?"* — the question an anonymization
+*"which columns, in combination, could re-identify someone?"*, which is the question an anonymization
 review actually turns on.
 
 ### Everything is labeled, including the harmless
 
 All 26 columns in bronze carry a `classification`, including the obviously non-sensitive
 ones. **A missing label must mean "not yet classified," never "not sensitive."** If unlabeled
-could mean either, the coverage check is worthless — and that check is the only thing standing
+could mean either, the coverage check is worthless, and that check is the only thing standing
 between a new column and an unprotected one.
 
 ### Labels are enforced, not conventional
@@ -183,7 +183,7 @@ creating a column that silently matches no rule.
 
 *Practical note: allowed values are added one per entry. A comma-separated list creates a
 single value containing commas, and every subsequent labeling statement fails with
-`UC_TAG_POLICY_VALUE_NOT_ALLOWED` — an error that points at the label, not at the definition
+`UC_TAG_POLICY_VALUE_NOT_ALLOWED`, an error that points at the label, not at the definition
 that caused it.*
 
 ### Descriptions are a deliverable, not decoration
@@ -263,13 +263,13 @@ it broadly to `account users`. That advice is sound where metadata is neutral. I
 neutral here: this catalog's column names, classification tags and descriptions are a precise
 map of where the personal data lives, so granting broad metadata discovery on production
 hands out the index to the PII without handing out the rows. Kept on `dev_commerce`, where
-discoverability helps and the data is synthetic. **The general advice is not wrong — it is
+discoverability helps and the data is synthetic. **The general advice is not wrong. It is
 advice about a catalog whose metadata does not itself describe sensitive data.**
 
 ### Compute is a separate gate
 
 Data access and the ability to run a query are governed independently. A user removed from
-every group could not run SQL **at all** — the failure was about warehouses, not about
+every group could not run SQL **at all**, and the failure was about warehouses, not about
 tables:
 
 > *No SQL Warehouse available — You do not have an available SQL Warehouse to which this
@@ -281,20 +281,20 @@ denial that mentions compute says nothing about whether the data matrix is right
 ### Ownership does not apply forward in time
 
 Ownership is transferred **per object**. Transferring a catalog, its schemas and its existing
-tables to a group does not cover tables created afterwards — those belong to whoever created
+tables to a group does not cover tables created afterwards. Those belong to whoever created
 them.
 
 This was not caught by reasoning about it. Six tables built in a later phase were all
 personally owned, quietly reintroducing the single-person dependency the group-ownership
-decision existed to remove, and it surfaced on a **lineage screenshot** — because no query in
+decision existed to remove, and it surfaced on a **lineage screenshot**, because no query in
 the verification suite had ever asked who owns anything.
 
 **This is not an exotic failure.** Databricks' own
 [Unity Catalog best practices](https://docs.databricks.com/aws/en/data-governance/unity-catalog/best-practices)
 say to always assign ownership of production catalogs and schemas to groups rather than
 individual users, and to avoid direct grants to users wherever possible. The failure mode is
-documented, the consequence is the familiar one — permissions orphaned when someone leaves,
-ownership nobody can trace — and this build followed the guidance from the start and **still**
+documented, the consequence is the familiar one (permissions orphaned when someone leaves,
+ownership nobody can trace), and this build followed the guidance from the start and **still**
 ended up with six personally owned tables.
 
 Which is the point worth taking: **knowing a failure mode does not prevent it. Only a check
@@ -311,7 +311,7 @@ WHERE table_schema IN ('bronze','silver','gold','governance')
 
 **Its expected result is one named exception, not zero.** The audit log view must stay owned
 by an identity that can read the system tables, which the owning group cannot. A check
-written to expect zero would flag it forever — and the obvious way to silence that warning is
+written to expect zero would flag it forever, and the obvious way to silence that warning is
 to transfer it, which breaks the audit view. Where a control has a legitimate exception,
 write the exception into the expected result; a check that cries wolf teaches people to make
 the harmful fix.
@@ -322,7 +322,7 @@ the harmful fix.
 removes your own rights over the catalog.
 
 **Group membership is not instant, and it does not arrive everywhere at once.** After adding
-a user to a group, the warehouse permission was live — queries ran — while the membership
+a user to a group, the warehouse permission was live (queries ran) while the membership
 function still reported `false`. Acting on that gap produces a denial that looks correct and
 only means the change had not landed. Gate every test on a **positive control**: something
 only that persona can do. A denial on its own proves nothing.
@@ -340,7 +340,7 @@ only that persona can do. A denial on its own proves nothing.
 A masking rule could name the column it protects. These name a **label**:
 
 > Wherever a column is labeled `pii_type = email`, show only the first letter and the domain
-> — to everyone except the data owners.
+> to everyone except the data owners.
 
 Written once, it covers every such column in the catalog, **including in tables that do not
 exist yet**. One rule per kind of sensitive data instead of one per column, and a new table
@@ -356,10 +356,10 @@ Masking is not deletion. Each choice keeps something analytically useful:
 
 | Kind of data | What an analyst sees | What survives |
 |---|---|---|
-| name, address, phone | `***` | Nothing — there is no analysis these serve |
+| name, address, phone | `***` | Nothing, since there is no analysis these serve |
 | email | `r***@example.de` | The domain, so provider mix stays answerable |
 | payment card | `****4321` | The last four, enough to match a support enquiry |
-| national ID | 64-character hash | Consistency — the same person hashes the same every time, so records still count and join |
+| national ID | 64-character hash | Consistency. The same person hashes the same every time, so records still count and join |
 | date of birth | year only | Age analysis, while the exact date stops being a re-identification key |
 
 The national ID mask is **deterministic pseudonymization**, and takes a version argument so
@@ -370,7 +370,7 @@ exposure; it does not remove the record from scope.
 ### Somebody must be able to see the real data
 
 The rules exempt one group: `commerce_data_owners`. Exempting nobody sounds stronger and is
-worse — someone has to validate raw data, and if the platform forbids it, that work moves to
+worse. Someone has to validate raw data, and if the platform forbids it, that work moves to
 an export nobody governs. **Naming the exception inside the rule makes it auditable.**
 
 That same exemption has a consequence worth internalizing: an owner testing the masks sees
@@ -393,7 +393,7 @@ Gold contains no individuals, so there is nothing to mask. The protection become
 size**: an aggregate over four people describes those four people. Groups with fewer than
 five distinct customers are not published.
 
-Measured cost: **32 of 336 groups withheld — 9.5% of the groups, 0.5% of the value.** That
+Measured cost: **32 of 336 groups withheld, which is 9.5% of the groups and 0.5% of the value.** That
 pair of numbers is what to put in front of whoever approves the threshold. The control bites,
 and it is nearly free.
 
@@ -406,7 +406,7 @@ That is stated in the column description, because nothing else would tell them.
   than picking one, so rules must match mutually exclusive labels.
 - **Time travel and cloning fail** on tables carrying these rules.
 - **Masks bind to the column TYPE; labels describe MEANING.** These disagree the moment a
-  layer changes types — which is exactly what a curated layer is for. A mask written for a
+  layer changes types, which is exactly what a curated layer is for. A mask written for a
   text column and applied to a date column does not mask it; it makes the column unreadable.
 
 That last one is the sharpest finding in this project, and it is covered next.
@@ -437,10 +437,10 @@ so the bad row never lands:
 
 The last one is worth naming: **k-anonymity enforced as a constraint rather than as a
 convention.** The suppression rule is applied when the aggregate is built, and the constraint
-then makes it impossible to publish a row that breaks it — two independent statements of the
+then makes it impossible to publish a row that breaks it. That gives two independent statements of the
 same rule, so a mistake in one is caught by the other.
 
-> **Coming from Snowflake?** Databricks *enforces* `CHECK` constraints — *"when a constraint
+> **Coming from Snowflake?** Databricks *enforces* `CHECK` constraints, and *"when a constraint
 > is violated, the transaction fails with an error."* Snowflake enforced only `NOT NULL` until
 > April 2026 and now enforces `CHECK` on standard tables too ([SNOWFLAKE.md](SNOWFLAKE.md)).
 > Primary and foreign keys are informational in **both**. A habit formed on older Snowflake
@@ -458,13 +458,13 @@ for a row nobody would have cared about.
 
 ### Where the allowed values came from, and why that matters
 
-The value lists in these constraints were read out of the data — `SELECT status, COUNT(*) …
-GROUP BY status` — rather than assumed. That makes them a demonstration of the mechanism,
+The value lists in these constraints were read out of the data (`SELECT status, COUNT(*) …
+GROUP BY status`) rather than assumed. That makes them a demonstration of the mechanism,
 **not a governed vocabulary.** On the first attempt the values *were* assumed, four of five
 were invented, and the revenue rule built on them matched zero rows.
 
 In a real engagement each list is a **business sign-off**: versioned, with a named owner, and
-changing it is a change-controlled event — because a constraint turns a vocabulary into
+changing it is a change-controlled event, because a constraint turns a vocabulary into
 something that can reject production writes. Deriving an enforced rule from a sample is how
 yesterday's data quietly becomes tomorrow's policy.
 
@@ -473,11 +473,11 @@ yesterday's data quietly becomes tomorrow's policy.
 Every constraint was sent a row it had to refuse; all eight rejection tests were refused, each
 naming the constraint that stopped it. Then the step that usually gets skipped: **the rule was
 switched off and the same row sent again, to confirm it then got through.** A rule that fires
-is not yet a rule that was needed — something else may already have been catching it.
+is not yet a rule that was needed, since something else may already have been catching it.
 
 One property worth recording, because it contrasts sharply with the masking controls: a
 rejected write **names the constraint that rejected it.** A failing column mask does not name
-the mask — it surfaces as a cast error several layers from its cause. Same platform, two
+the mask. It surfaces as a cast error several layers from its cause. Same platform, two
 governance mechanisms, opposite diagnosability.
 
 ---
@@ -493,7 +493,7 @@ Masking and anonymization protect the same data and make different promises. Mas
 reversible by policy: the value is present and the platform hides it. Anonymization removes
 the ability to reverse, because the detail required was never written.
 
-Both are built here. The distinction is not academic — it decides who may be given the data.
+Both are built here. The distinction is not academic, because it decides who may be given the data.
 
 ### Structural, in the curated layer
 
@@ -503,7 +503,7 @@ column whose type it did not expect, it made the column **unreadable** rather th
 and the owner could not see the problem because owners are exempt from their own masks.
 
 The fix was to stop storing the precision. The date column was replaced by a birth **year**,
-which is exactly what the mask returned, so no reader lost information — and the column that
+which is exactly what the mask returned, so no reader lost information, and the column that
 a policy change could expose no longer exists. The mask and its policy were then retired.
 
 Two details that matter more than the change itself:
@@ -512,13 +512,13 @@ Two details that matter more than the change itself:
   against the old one while both existed, on values and on distribution. Afterwards the claim
   is unfalsifiable.
 - **Removing a masked column has an exposure window.** A tagged column cannot be dropped, and
-  the tag is what the policy matches on — so between untagging and dropping, the column is
+  the tag is what the policy matches on, so between untagging and dropping, the column is
   readable in full. Doing it quickly is not a control. The schema was taken out of service
   for the change and restored to exactly the grants it had before.
 
 > **Coming from Snowflake?** The trade-off is the same on any platform, and it is rarely
 > stated: a mask is invisible to consumers, so queries keep working. A structural change is a
-> **breaking** change — the column is gone and every query naming it fails. That is the real
+> **breaking** change. The column is gone and every query naming it fails. That is the real
 > reason teams reach for masking where structure would be safer, and a recommendation that
 > ignores it is recommending an outage.
 
@@ -530,7 +530,7 @@ caught by any check in this build.
 **Re-running the maintenance steps removed two teams' access and left it removed.** The steps
 take access away, alter the table, and give access back. Run a second time after the work was
 already done, they revoked successfully and then failed on the statement that operates on the
-column — which no longer existed. Execution stopped there: after the revoke, before the
+column, which no longer existed. Execution stopped there: after the revoke, before the
 restore.
 
 Three things make this worse than an ordinary mistake:
@@ -551,7 +551,7 @@ change has already been applied, so a second run does nothing instead of causing
 **Adding the column put it in a different place than the build script did.** Adding a column
 to a live table appends it to the end; the obvious edit to the build script replaced the old
 column where it used to sit, in the middle. The reload statement matches columns by
-*position*, so the next scheduled load would have written birth years into a consent flag —
+*position*, so the next scheduled load would have written birth years into a consent flag,
 quietly, with no type error to stop it.
 
 Each file was correct read on its own. Only the pair was wrong, and nothing in the platform
@@ -559,7 +559,7 @@ compares them. Both now place the column last, deliberately and with a comment s
 
 ### A published table anyone can read
 
-`gold.customer_profile_anonymized` carries no name, email, phone, national ID or address —
+`gold.customer_profile_anonymized` carries no name, email, phone, national ID or address,
 and **no customer key, not even a hashed one.** Ages are decade bands, location is region,
 and every published row describes at least five people.
 
@@ -571,12 +571,12 @@ and every published row describes at least five people.
 
 **The generalization was measured, not chosen.** Keeping country alongside decade and segment
 would have published six groups describing twenty-two people, the smallest containing three
-— individuals, in a table labelled anonymized. Generalizing location to region removed that
+individuals, in a table labelled anonymized. Generalizing location to region removed that
 entirely. The number is what settled the design.
 
 **k is a property of what you publish, not what you designed.** Measured on three attributes,
-the smallest group held fifteen. The built table groups by four — a marketing-consent flag
-joined the set — and the smallest group is exactly **five**. One boolean column, the least
+the smallest group held fifteen. The built table groups by four (a marketing-consent flag
+joined the set), and the smallest group is exactly **five**. One boolean column, the least
 suspicious kind, consumed the whole margin.
 
 **The suppression rule removes nothing today**, and is kept anyway: it is one person away
@@ -591,8 +591,8 @@ all-region totals in the anonymized table, because the row filter matches on a t
 deliberately does not carry. Whether that is correct depends entirely on what the restriction
 was meant to mean:
 
-- *may not see European customers' personal data* — then this is fine;
-- *may not know about non-European customers* — then it is a violation that passes every
+- If it means *may not see European customers' personal data*, this is fine.
+- If it means *may not know about non-European customers*, it is a violation that passes every
   technical control.
 
 Those two readings are identical in a privilege matrix and opposite in consequence. **No check
@@ -617,7 +617,7 @@ mask and bypasses the matrix, so every query succeeds regardless of whether the 
 work. Verification means signing in as a **second, separate identity**, one persona at a
 time, and looking at what it can actually reach.
 
-Each round is gated on a **positive control** — something only that persona can do — because
+Each round is gated on a **positive control**, something only that persona can do, because
 a denial is ambiguous. It looks identical whether the persona is correctly denied or the
 group membership has not propagated yet.
 
@@ -634,7 +634,7 @@ Confirmed with a second account, one persona at a time:
 | Audit log | readable | denied | **1,344 events** | — |
 | Run any query | yes | yes | yes | **no compute at all** |
 
-The analyst denial on raw data lands at `USE SCHEMA`, one level **above** the table — raw
+The analyst denial on raw data lands at `USE SCHEMA`, one level **above** the table, so raw
 data is unreachable before table permissions are even consulted.
 
 ### Findings, and how each surfaced
@@ -642,13 +642,13 @@ data is unreachable before table permissions are even consulted.
 Every one was found by a check other than the one written for it.
 
 **Metadata discovery is not query traversal.** The auditor was granted `BROWSE`, which sounds
-like read-only access. They could not query anything — including the audit log view built for
+like read-only access. They could not query anything, including the audit log view built for
 them. `BROWSE` covers discovery in the interface; running a query needs `USE CATALOG`.
 Granting it kept least privilege intact: traversal alone exposes no data. *Found by testing
 as the auditor; invisible to review.*
 
 **Copying a table drops its labels but keeps its descriptions.** Creating a curated table
-from a labeled source produced a table with **zero** labels — so none of the masking rules
+from a labeled source produced a table with **zero** labels, so none of the masking rules
 matched it, and it held real identifying data with nothing errored. The written descriptions
 survived, so the copy presented every sensitive column with an accurate description *saying*
 it was sensitive, with no enforcement behind it. **A reviewer sees a documented,
@@ -656,26 +656,26 @@ correctly-labeled table and concludes it is governed.** Description coverage is 
 coverage; only one of them survives data movement. *Found by running a coverage query out of
 habit, at the one moment it would show something.*
 
-**A governed table cannot be rebuilt in place — and the error pushes you the wrong way.**
+**A governed table cannot be rebuilt in place, and the error pushes you the wrong way.**
 Replacing such a table is refused, because replacing drops columns and a labeled column
 cannot be dropped. Dropping the whole table succeeds in one second. So the guard blocks the
 path that would have **preserved** the labels and permits both that discard them. The obvious
 way to make the error go away is to drop and recreate, which silently converts a governed
 table into an ungoverned one. The correct answer is to **separate table creation from data
 loading**: create and label once, then refill with an overwrite, which leaves column
-definitions — and therefore labels and descriptions — untouched. *Verified by diffing every
+definitions (and therefore labels and descriptions) untouched. *Verified by diffing every
 label and description before and after a refill: zero differences.*
 
 **A type change turned a mask into an outage, and the builder could not see it.** The
 date-of-birth mask returned text. When the curated layer typed that column as a date, the
 masked value could no longer be converted back, and the query **failed** for analysts rather
-than returning a masked value. Every check in that phase passed — because every check ran as
+than returning a masked value. Every check in that phase passed, because every check ran as
 the owner, who is exempt. One query as a second identity found it. *A type-mismatched mask
 does not obscure a column; it denies it, and only to the people it protects.*
 
 **Quality rules do not compose across layers.** Orders were validated against the raw
 customer table rather than the validated one, so 237 orders referenced customers that the
-curated layer had rejected — while the column description claimed the opposite. Filtering a
+curated layer had rejected, while the column description claimed the opposite. Filtering a
 parent orphans its children unless the child filters on the parent's **output**. *Found by
 testing a claim the documentation made, not a property of the data.*
 
@@ -690,10 +690,10 @@ testing a claim the documentation made, not a property of the data.*
 | Columns with no description | 0 rows |
 | Rows in + rows quarantined − source rows | 0 |
 | Orders referencing a customer absent from the curated layer | 0 |
-| Objects not owned by the owning group | **exactly one** — the audit log view, by design |
+| Objects not owned by the owning group | **exactly one**, the audit log view, by design |
 
 Two of these have caught real defects. A check that has never been seen to fail is not known
-to work — so each was confirmed by deliberately introducing the fault it should catch, then
+to work, so each was confirmed by deliberately introducing the fault it should catch, then
 restoring.
 
 ### Lineage
@@ -706,10 +706,10 @@ Two caveats a reader should not have to discover:
 
 - **Lineage is cumulative, not current.** It records every relationship that has ever
   existed, including ones from builds since replaced, with nothing marking which is live.
-  Answering "what feeds this table today" requires filtering by time — and knowing that you
+  Answering "what feeds this table today" requires filtering by time, and knowing that you
   must.
 - **File-to-table lineage has no source table**, since the source is a path rather than a
-  table. A query selecting only table names silently drops the ingestion step — the exact
+  table. A query selecting only table names silently drops the ingestion step, which is the exact
   boundary a provenance question starts from.
 
 ---
@@ -720,7 +720,7 @@ Two caveats a reader should not have to discover:
 
 This maps controls that were *built and tested here* to the SOC 2 Trust Services Criteria they
 speak to. It is **not** a SOC 2 assessment, and nothing here is evidence of compliance. Three
-reasons, and they are not disclaimers — they change what the table below can be used for.
+reasons, and they are not disclaimers, because they change what the table below can be used for.
 
 **SOC 2 examines operating effectiveness over a period of time; this is a point-in-time
 build.** A Type II report asks whether a control ran as described for six or twelve months. The
@@ -729,8 +729,8 @@ material for that evidence, not the evidence itself.
 
 **Most of SOC 2 is organizational, and none of that is here.** The Security category alone
 carries 33 criteria across nine groups, and the majority concern the control environment,
-communication, risk assessment and monitoring *activities* — policies, ownership, review
-cadence, board oversight. A catalog cannot demonstrate any of them. The criteria this build
+communication, risk assessment and monitoring *activities*, such as policies, ownership, review
+cadence and board oversight. A catalog cannot demonstrate any of them. The criteria this build
 touches are concentrated in **CC6 (logical access)** and **C1 (confidentiality)**, which is a
 narrow slice deliberately.
 
@@ -741,12 +741,12 @@ below was built because it was the right control, and mapped afterwards.
 ### What this build evidences
 
 Three states, not two. A single pass/fail column would absorb the partial cases and read as
-completeness — the same failure as a catch-all category anywhere else.
+completeness, which is the same failure as a catch-all category anywhere else.
 
 | Criterion | What it asks for | What exists here | Evidence | State |
 |---|---|---|---|---|
 | **CC6.1** | Logical access security over protected information assets | Unity Catalog grants at catalog, schema, table and volume level; ABAC policies attached at catalog scope | [`06_grants.sql`](sql/06_grants.sql), [`08_masks.sql`](sql/08_masks.sql); suite C1, C2, C3 | **Evidenced** |
-| **CC6.3** | Role-based access, least privilege, segregation of duties | A five-group matrix where each grant exists for a stated reason — one group grants nothing and exists only to narrow scope, and `analyst` is denied bronze at `USE SCHEMA` because bronze holds raw card numbers and national IDs | [`06_grants.sql`](sql/06_grants.sql); suite C1 and **C2** | **Evidenced** |
+| **CC6.3** | Role-based access, least privilege, segregation of duties | A five-group matrix where each grant exists for a stated reason. One group grants nothing and exists only to narrow scope, and `analyst` is denied bronze at `USE SCHEMA` because bronze holds raw card numbers and national IDs | [`06_grants.sql`](sql/06_grants.sql); suite C1 and **C2** | **Evidenced** |
 | **C1.1** | Confidential information is identified and maintained | Every column carries a `classification` tag from a governed vocabulary enforced at write time, plus a description; coverage is asserted, not assumed | [`03_tags.sql`](sql/03_tags.sql), [`04_comments.sql`](sql/04_comments.sql); suite B1–B4 | **Evidenced** |
 | **CC6.2** | Users registered and authorized before credentials are issued | Access is granted to groups, never to individuals, so authorization is a group membership decision | [`06_grants.sql`](sql/06_grants.sql) | **Partial** — no joiner/mover/leaver process exists |
 | **CC6.7** | Restricts transmission, movement and removal of information | Column masks and a row filter limit what leaves the serving layer; the published aggregate carries no identifiers at all | [`08_masks.sql`](sql/08_masks.sql), [`16_anonymize_gold.sql`](sql/16_anonymize_gold.sql); suite D6 | **Partial** — controls exposure, not egress |
@@ -765,7 +765,7 @@ so a column that is not classified is not protected, and the suite fails when on
 control and the inventory are the same object, which is why they cannot drift apart.
 
 **C2 in the suite is the one an auditor would actually ask for.** Most access evidence answers whether
-the right people can get in — and a missing grant is discovered the moment someone cannot
+the right people can get in, and a missing grant is discovered the moment someone cannot
 work. The expensive failure is the reverse: a grant nobody intended, which nothing surfaces
 because everything keeps working. Asserting that **no grant exists outside the matrix** is the
 half that has no natural discovery path, and it is worth showing over any amount of green.
@@ -778,7 +778,7 @@ been run in that form.
 
 **The audit log records access through Databricks, not access to the storage underneath it.**
 Unity Catalog does not govern or log reads and writes performed directly against cloud object
-storage by an external system. For this build that distinction costs nothing — every table is
+storage by an external system. For this build that distinction costs nothing, because every table is
 managed, nothing is externally accessed, and every read goes through the platform. It becomes
 a real gap the moment external tables or credential vending enter the picture, because a
 vended credential is used against storage directly and the read does not appear here.
@@ -794,7 +794,7 @@ reasonably assume it answers "who read this data" in every case. It answers it f
 in the Evidenced rows would survive a walkthrough: there is a statement that implements it, a
 test that exercises it, and a re-runnable assertion that catches its removal. Nothing here
 addresses whether a human reviews the audit log, who approves a change to the matrix, or what
-happens when someone leaves — and those are most of a SOC 2 engagement.
+happens when someone leaves, and those are most of a SOC 2 engagement.
 
 *Criteria numbering: AICPA Trust Services Criteria (2017, with revised points of focus, 2022).
 The criteria descriptions above are paraphrased; the authoritative text is the AICPA's. Numbers
@@ -806,7 +806,7 @@ neighboring project turned out to be wrong.*
 ## 10. Account-level setup
 
 Everything in this runbook happens *inside* a metastore. This section covers the layer
-underneath it — the part that was **described rather than performed**, because Databricks Free
+underneath it, the part that was **described rather than performed**, because Databricks Free
 Edition does not grant metastore administrator rights. It is written so the gap is a stated
 boundary rather than a silent one.
 
@@ -814,8 +814,8 @@ boundary rather than a silent one.
 
 **You probably do not create a metastore.** Since November 8, 2023, Databricks automatically
 enables new workspaces for Unity Catalog, which includes provisioning a metastore in the
-workspace's region if one does not already exist. Manual creation is the exception — an older
-account, or a region your organization has not used before.
+workspace's region if one does not already exist. Manual creation is the exception, for an older
+account or a region your organization has not used before.
 
 That matters because the instructions are widely reproduced as though they were step one of
 every deployment. Following them on a modern account leads to a second metastore you did not
@@ -835,7 +835,7 @@ and is covered below.
 > **The metastore, not the workspace, is the governance boundary.** Workspaces are *attached*
 > to a metastore, and every workspace attached to the same metastore sees the same catalogs
 > and the same grants. The expensive wrong assumption is treating a workspace the way you
-> would treat a Snowflake account — as an isolation boundary. It is not one. Two teams each given
+> would treat a Snowflake account, as an isolation boundary. It is not one. Two teams each given
 > their own workspace on a shared metastore have been given a shared catalog namespace and a
 > shared permission model.
 >
@@ -849,14 +849,14 @@ and is covered below.
    workspaces. The standard path is **catalog-level** managed storage, and it is what
    automatically created metastores use.
 2. Account console → **Catalog** → **Create metastore**.
-3. Give it a name and a **region**. One metastore per region is the model — if your
+3. Give it a name and a **region**. One metastore per region is the model. If your
    organization operates in three regions, that is three metastores, and objects do not span
    them.
 4. Optionally supply the storage bucket path and the IAM role, if step 1 said you need it.
 5. **Assign workspaces.** This is what enables those workspaces for Unity Catalog. An account
    admin can also enable auto-assignment so new workspaces in that region attach on creation.
 6. **Reassign the metastore admin role to a group.** Databricks recommends this explicitly, and
-   it is the same rule this build applies one level down — ownership goes to a group, never a
+   it is the same rule this build applies one level down. Ownership goes to a group, never a
    person, because a person leaves and takes the object with them.
 
 **A note on removing metastore-level storage later:** the storage roots are pushed down into
@@ -871,8 +871,8 @@ catalog-level blast radius on that action.
 
 Databricks' own guidance is worth following literally: the role is **optional**, and where a
 configuration task needs it, assign yourself, do the task, and unassign yourself afterwards.
-**Treat metastore admin as a task you hold briefly, not a title someone keeps** — the same
-reasoning behind `analyst_eu` granting nothing, or ownership living in a group. A standing
+**Treat metastore admin as a task you hold briefly, not a title someone keeps**. The same
+reasoning sits behind `analyst_eu` granting nothing, or ownership living in a group. A standing
 privilege nobody uses daily is one nobody notices is still held.
 
 ### Identity
@@ -887,7 +887,7 @@ single workspace cannot demonstrate, and are not claimed here.
 ### What this means for the build
 
 Not a limitation worth apologizing for, but worth stating precisely: this runbook demonstrates
-**governance within a metastore** — classification, access, masking, quality, anonymization and
+**governance within a metastore**, meaning classification, access, masking, quality, anonymization and
 verification. It does not demonstrate metastore provisioning, multi-region topology, or
 identity federation. Those are account-administration tasks, and a single Free Edition
 workspace is the wrong instrument for them.
@@ -903,9 +903,9 @@ one.
 
 | Not built | What exists instead |
 |---|---|
-| **Operating effectiveness** | Controls are mapped to SOC 2 criteria in [section 9](#9-compliance-control-mapping-soc-2), and the assertion suite can be re-run on demand. Nobody runs it on a cadence, nobody reviews the audit log, and no change to the matrix requires approval — so there is control *design*, not evidence a control operated over a period |
+| **Operating effectiveness** | Controls are mapped to SOC 2 criteria in [section 9](#9-compliance-control-mapping-soc-2), and the assertion suite can be re-run on demand. Nobody runs it on a cadence, nobody reviews the audit log, and no change to the matrix requires approval, so there is control *design*, not evidence a control operated over a period |
 | **GDPR clause mapping** | Not started. The anonymization work in [section 7](#7-anonymization) is the raw material for one, but no article is cited and none should be inferred |
-| **Account-level setup** | Metastore creation, identity federation and workspace binding are documented in [section 10](#10-account-level-setup) and **not performed** — a single Free Edition workspace cannot demonstrate them |
+| **Account-level setup** | Metastore creation, identity federation and workspace binding are documented in [section 10](#10-account-level-setup) and **not performed**, because a single Free Edition workspace cannot demonstrate them |
 | **Cross-platform policy** | Designed, not built. [`SNOWFLAKE.md`](SNOWFLAKE.md) sets out how each control here would be expressed in Snowflake and the four ways the platforms connect, read from vendor documentation. No rule has been created or tested on a second platform, and nothing views both through one catalog |
 
 ### One thing done differently because of the environment
@@ -915,6 +915,6 @@ would normally be granted read access to the system tables directly. Here that i
 possible, so the audit log is exposed through a **view owned by an identity that can read the
 system tables**, granting auditors access to that view alone.
 
-The lab substitution is arguably the better pattern regardless — it exposes only the events
-concerning this catalog rather than the whole account — but it was a constraint before it was
+The lab substitution is arguably the better pattern regardless (it exposes only the events
+concerning this catalog rather than the whole account), but it was a constraint before it was
 a choice, and it is recorded as one.

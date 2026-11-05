@@ -44,7 +44,7 @@ When a policy and a column disagree on type:
   match the policy signature, the policy *does not apply to that column*. No error. The column
   is tagged, looks governed on every inventory, and returns raw values.
 - **Databricks fails closed.** This build hit exactly that case: a type-mismatched mask does
-  not silently skip the column, it **denies** it — and denies it invisibly to the owner, who
+  not silently skip the column, it **denies** it, and denies it invisibly to the owner, who
   is exempt from the mask and sees nothing wrong.
 
 Both are dangerous and they need opposite checks. In Snowflake, verify that a tagged column is
@@ -63,8 +63,8 @@ bring the wrong instinct, and the wrong instinct is silent in both directions.**
 
 The Databricks model makes the taxonomy a governed object in its own right. This build leaned
 on that hard: the assertion suite validates every tag value against the allowed list, and
-retiring a value turned out to need **three** steps — drop the policy, drop the function, and
-remove the value from the governed tag — because the vocabulary outlives the control.
+retiring a value turned out to need **three** steps (drop the policy, drop the function, and
+remove the value from the governed tag) because the vocabulary outlives the control.
 
 ### Grants: inheritance versus future grants
 
@@ -76,7 +76,7 @@ remove the value from the governed tag — because the vocabulary outlives the c
 
 Two costs here, in opposite directions.
 
-**Coming from Snowflake, you will look for future grants and not find them** — and may conclude
+**Coming from Snowflake, you will look for future grants and not find them**, and may conclude
 Unity Catalog cannot express the intent. It can; it is the default. The real hazard is the
 reverse of the one you are used to: `SELECT` on a schema is not a statement about today's
 tables, it is a standing grant over everything created there afterwards. That is precisely why
@@ -117,7 +117,7 @@ layers of governance, and the effective permission is the intersection. Document
 reporting and proof-of-concept ETL work.
 
 **Pattern B: Catalog federation.** Unity Catalog federates the Snowflake *catalog*, but **the
-query runs on Databricks compute directly against object storage** — the [documentation](https://docs.databricks.com/aws/en/query-federation/snowflake-catalog-federation)
+query runs on Databricks compute directly against object storage**. The [documentation](https://docs.databricks.com/aws/en/query-federation/snowflake-catalog-federation)
 is explicit that the query *"is only executed using Databricks compute."* Documented use: incremental
 migration without changing code, or a long-term hybrid.
 
@@ -126,7 +126,7 @@ Two things to know before choosing it:
 - **It supports Snowflake-managed Iceberg tables only.** Non-Iceberg Snowflake tables are not
   eligible and always fall back to query federation.
 - **The governance question is not answered by the documentation.** If Snowflake's engine never
-  runs, Snowflake's masking and row access policies cannot be applied at query time — that is
+  runs, Snowflake's masking and row access policies cannot be applied at query time. That is
   the obvious inference, and it is an inference, not a documented statement. The Databricks page
   specifies the Unity Catalog permissions required and is silent on whether Snowflake-side
   policy is enforced or bypassed.
@@ -145,7 +145,7 @@ credentials and no Snowflake-side external volume is needed; or an **external vo
 when the remote catalog does not support vending.
 
 **Pattern D: Catalog-linked database.** A Snowflake database bound to the external Iceberg REST
-catalog, which **automatically syncs** — Snowflake detects namespaces and Iceberg tables and
+catalog, which **automatically syncs**. Snowflake detects namespaces and Iceberg tables and
 registers them. The difference from C is standing versus per-table: a linked database tracks the
 catalog as it changes rather than exposing a fixed set.
 
@@ -159,7 +159,7 @@ external engine directly against cloud storage, and Unity Catalog does not gover
 performed that way. The audit record covers the moment access was *authorized*, not each read
 that follows.
 
-For a build like this one — all managed tables, nothing externally accessed — that costs
+For a build like this one (all managed tables, nothing externally accessed) that costs
 nothing. The moment an external engine is reading your tables, the question of who read this data stops being
 one your catalog can answer on its own, and the honest answer involves cloud storage
 logs. **Plan the audit story before enabling the integration, not after someone asks for it.**
@@ -173,7 +173,7 @@ logs. **Plan the audit story before enabling the integration, not after someone 
   a governance document.
 - Anything requiring a Snowflake account to confirm. Part 1 is read from documentation, not
   from a build. A hands-on replica is a separate, larger exercise, and until it exists **treat
-  the Snowflake column as researched rather than tested** — which is the opposite of how the
+  the Snowflake column as researched rather than tested**. That is the opposite of how the
   rest of this repository is sourced, and the reason this file says so at the top and again
   here.
 
