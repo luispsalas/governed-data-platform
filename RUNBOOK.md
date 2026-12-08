@@ -387,6 +387,14 @@ Tag-driven rather than per-table, for the same reason as the masks: it covers ta
 later. It was attached at **catalog level**, so the curated and aggregate layers inherited it
 as they were built.
 
+Catalog level does not mean every table. The rule reaches only a table whose region column
+carries the label, so a table built without it becomes a way around the rule. The quarantine of
+rejected customers was one. An analyst restricted to Europe could read all 60 rejected rows, 31
+of them from outside Europe. Since 2026-12-08 its region column carries the label too
+([`09_silver.sql`](sql/09_silver.sql)), a change not yet re-run on the workspace. Orders have no
+region column, so the rule cannot reach `silver.orders` or the order quarantine. Scoping orders
+by region would need the customer's region joined in, which this build does not do.
+
 ### The aggregate layer needs a different control
 
 Gold contains no individuals, so there is nothing to mask. The protection becomes **group
