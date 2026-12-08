@@ -282,7 +282,12 @@ ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN customer_id  
 -- when tagging by hand: 19 columns in, 10 tagged, and the check in 7a reports the other 9.
 -- _rescued_data is restricted wherever it appears - a malformed row can park raw PII in it.
 ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN country           SET TAGS ('classification' = 'internal');
-ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN region            SET TAGS ('classification' = 'internal');
+-- region takes filter_key here too (decided 2026-12-08, NOT YET RUN in this form). Without it
+-- analyst_eu read all 60 rejected customers, 31 of them outside the EU, so the quarantine was
+-- a way around the row filter, the same gap 10_gold_lineage.sql closes for gold. Analysts
+-- still read the quarantine as a data-quality signal, scoped to their region; the unfiltered
+-- count stays with data_engineer and the owners.
+ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN region            SET TAGS ('classification' = 'internal', 'filter_key' = 'region');
 ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN segment           SET TAGS ('classification' = 'internal');
 ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN marketing_consent SET TAGS ('classification' = 'internal');
 ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN created_at        SET TAGS ('classification' = 'internal');
@@ -377,7 +382,13 @@ WHERE table_schema = 'silver' GROUP BY table_name ORDER BY table_name;
 SELECT tag_name, COUNT(*) AS n_tagged
 FROM prod_commerce.information_schema.column_tags
 WHERE schema_name = 'silver' GROUP BY tag_name;
--- expect classification on every column, pii_type on the personal ones, filter_key = 1
+-- expect classification on every column, pii_type on the personal ones, filter_key = 2
+-- (silver.customers and silver.quarantine_customers; it was 1 before 2026-12-08)
+
+-- 7b2. As the second identity in analyst + analyst_eu (NOT YET RUN): the quarantine is EU-only.
+SELECT region, COUNT(*) AS n FROM prod_commerce.silver.quarantine_customers GROUP BY region;
+-- expect one row, eu 29 (the 60 quarantined customers include 29 EU: 1,713 EU in bronze
+-- minus 1,684 EU in silver). Any other region here means the filter does not reach it.
 
 -- 7c. The owner still reads real values - the build was not run masked.
 SELECT current_user() AS who, first_name, email, national_id, birth_year

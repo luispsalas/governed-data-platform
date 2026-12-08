@@ -137,7 +137,8 @@ UNION ALL
 --
 -- NOTE `filter_key` is a THIRD governed tag, matched on by the row-filter policy. The
 -- taxonomy header in 03_tags.sql documents only classification and pii_type, so a
--- vocabulary check written from that header would flag 4 correct columns as invalid - and
+-- vocabulary check written from that header would flag 4 correct columns (5 once the
+-- 2026-12-08 quarantine tag in 09_silver.sql is run) as invalid - and
 -- the natural "fix", deleting the tag, breaks the row filter. Documented here at the check.
 SELECT 'B4', 'pii_type values within the allowed vocabulary',
        'address, dob, email, name, national_id, payment_card, phone',
