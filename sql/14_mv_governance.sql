@@ -12,6 +12,10 @@
 -- On governed TAGS on a materialized view the documentation said nothing at the time. So this
 -- was tested, not read.
 --
+-- UPDATE 2026-12-08: the first sentence above has aged as well. The ABAC requirements page
+-- (updated Nov 30 2026) documents policies on VIEWS as a Beta, switched on per workspace from
+-- the Previews page and needing Databricks Runtime 19 or above. Not tested here.
+--
 -- UPDATE Sep 29 2026, on review against current docs: **the documentation has since caught
 -- up.** The ABAC page now states plainly that row filter and column mask policies are
 -- supported on tables, MATERIALIZED VIEWS and streaming tables, and ABAC with governed tags
@@ -85,7 +89,8 @@ GROUP BY status ORDER BY n DESC;
 -- be rebuilt as declarative pipelines without losing masking.
 --
 -- THE DISTINCTION TO TEACH: a MATERIALIZED VIEW is NOT a "view" for ABAC purposes, despite
--- the name. The docs say policies cannot attach to views; a materialized view is a separate
+-- the name. The docs said policies cannot attach to views (views now take them only as a
+-- Beta, see the update at the top); a materialized view is a separate
 -- table_type that behaves like a table. Anyone reasoning "policies can't attach to views, a
 -- materialized view is a view, therefore pipeline output cannot be protected" reaches a wrong
 -- and expensive conclusion by a chain that looks sound at every step.

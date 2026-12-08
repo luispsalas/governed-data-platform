@@ -411,7 +411,10 @@ suite that omits it silently is worse than one that names the hole.
 
 ### 3. The documented alternative to policies is weaker at being audited
 
-Views cannot carry row filters or column masks at all. The documented alternative is a
+A view cannot take a table-level row filter or column mask. ABAC policies on views do exist,
+but as a Beta that a workspace admin has to switch on, on Databricks Runtime 19 or above
+([ABAC requirements and limitations](https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/requirements)), and this project has not
+tested them. Without that Beta, the documented alternative is a
 **dynamic view**, with the access logic written into the view's SQL, and the vendor names its own
 drawbacks ([ABAC vs table-level filters and
 masks](https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/abac-vs-rls-cm)).
