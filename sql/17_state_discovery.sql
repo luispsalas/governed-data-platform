@@ -203,7 +203,7 @@ SHOW TBLPROPERTIES prod_commerce.gold.customer_profile_anonymized;
 -- D3 VOCABULARY - one genuine surprise, not a defect:
 --   classification: confidential 15, internal 62, restricted 25   (all three allowed values)
 --   pii_type:       address 9, dob 2, email 3, name 6, national_id 3, payment_card 3
---   filter_key:     region 4   (5 from 2026-12-08: 09_silver.sql adds quarantine_customers.region; not yet run)
+--   filter_key:     region 4   (5 since 2026-12-08: 09_silver.sql tags quarantine_customers.region; run that day)
 -- `dob_date` is ABSENT - Phase 3b's retirement is confirmed at the data level.
 -- **`filter_key` is a THIRD governed tag that the taxonomy header in 03_tags.sql does
 -- not document.** It names only classification and pii_type. The tag is legitimate - it is

@@ -282,7 +282,7 @@ ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN customer_id  
 -- when tagging by hand: 19 columns in, 10 tagged, and the check in 7a reports the other 9.
 -- _rescued_data is restricted wherever it appears - a malformed row can park raw PII in it.
 ALTER TABLE prod_commerce.silver.quarantine_customers ALTER COLUMN country           SET TAGS ('classification' = 'internal');
--- region takes filter_key here too (decided 2026-12-08, NOT YET RUN in this form). Without it
+-- region takes filter_key here too (decided and RUN 2026-12-08, checked by 7b and 7b2). Without it
 -- analyst_eu read all 60 rejected customers, 31 of them outside the EU, so the quarantine was
 -- a way around the row filter, the same gap 10_gold_lineage.sql closes for gold. Analysts
 -- still read the quarantine as a data-quality signal, scoped to their region; the unfiltered
@@ -383,12 +383,17 @@ SELECT tag_name, COUNT(*) AS n_tagged
 FROM prod_commerce.information_schema.column_tags
 WHERE schema_name = 'silver' GROUP BY tag_name;
 -- expect classification on every column, pii_type on the personal ones, filter_key = 2
--- (silver.customers and silver.quarantine_customers; it was 1 before 2026-12-08)
+-- (silver.customers and silver.quarantine_customers; it was 1 before 2026-12-08).
+-- CONFIRMED 2026-12-08: filter_key read 1 row before the tag and 2 after.
 
--- 7b2. As the second identity in analyst + analyst_eu (NOT YET RUN): the quarantine is EU-only.
+-- 7b2. As the second identity in analyst + analyst_eu: the quarantine is EU-only.
 SELECT region, COUNT(*) AS n FROM prod_commerce.silver.quarantine_customers GROUP BY region;
--- expect one row, eu 29 (the 60 quarantined customers include 29 EU: 1,713 EU in bronze
--- minus 1,684 EU in silver). Any other region here means the filter does not reach it.
+-- expect one row, EU 29, in CAPITALS: the quarantine keeps bronze's raw value, and
+-- filter_by_region lowercases before comparing. Any other region here means the filter does
+-- not reach it. Run the same query as the owner first: the owner is exempt and sees all 60.
+-- CONFIRMED 2026-12-08. Owner: EU 29, LATAM 8, NA 23 (60), before and after the tag.
+-- Second identity: membership true/true; control silver.customers = eu 1684 only; this
+-- query = EU 29 only.
 
 -- 7c. The owner still reads real values - the build was not run masked.
 SELECT current_user() AS who, first_name, email, national_id, birth_year

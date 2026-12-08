@@ -137,8 +137,8 @@ UNION ALL
 --
 -- NOTE `filter_key` is a THIRD governed tag, matched on by the row-filter policy. The
 -- taxonomy header in 03_tags.sql documents only classification and pii_type, so a
--- vocabulary check written from that header would flag 4 correct columns (5 once the
--- 2026-12-08 quarantine tag in 09_silver.sql is run) as invalid - and
+-- vocabulary check written from that header would flag 4 correct columns (5 since the
+-- quarantine tag in 09_silver.sql was run on 2026-12-08) as invalid - and
 -- the natural "fix", deleting the tag, breaks the row filter. Documented here at the check.
 SELECT 'B4', 'pii_type values within the allowed vocabulary',
        'address, dob, email, name, national_id, payment_card, phone',
@@ -245,7 +245,8 @@ expected_grants AS (
     'account users | SELECT | TABLE | prod_commerce.gold.customer_profile_anonymized'
   )) AS g
 )
--- C0: ADDED Oct 1 2026, NOT YET RUN IN THIS FORM. The header above reports a C0 result and
+-- C0: ADDED Oct 1 2026, FIRST RUN IN THIS FORM 2026-12-07: PASS, 19 of 19 direct grants seen.
+-- The header above reports a C0 result and
 -- calls C0 the gate for this section, but the published file never contained the row: the
 -- count was run by hand while debugging (0, then 50, then 19) and was not saved here. Without
 -- it, C2 PASSES on an empty CTE. It PASSES only when the check sees at least as many direct
