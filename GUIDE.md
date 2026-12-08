@@ -344,7 +344,7 @@ policy, because the policy cannot express it.
 | **Metadata: discoverable or confidential?** | May people see that a table *exists* without reading it? | Genuinely two-sided. Discoverability serves data literacy, and a table name can itself be sensitive |
 | **Who may see which regions** | Row-level scope | Needs the *meaning* stated, per the anonymization trap above |
 | **Audit retention** | How long is access history kept, and who may read it? | Note the log carries real identities. It is usually the only object in a governance build holding genuine personal data |
-| **What the quarantine holds, and who reads it** | Rejected rows keep the defects *and* the original values | This build keeps them readable by analysts deliberately: the count is a data-quality signal. It is a decision, not an oversight, and it is recorded as one. Since 2026-12-08 the rejected customers carry the region label, so a regional analyst sees only their own region's rejects (not yet re-run) |
+| **What the quarantine holds, and who reads it** | Rejected rows keep the defects *and* the original values | This build keeps them readable by analysts deliberately: the count is a data-quality signal. It is a decision, not an oversight, and it is recorded as one. Since 2026-12-08 the rejected customers carry the region label, so a regional analyst sees only their own region's rejects (29 of 60, confirmed 2026-12-08) |
 
 ### How to tell the difference
 
@@ -515,8 +515,8 @@ script checking the entire intended end state and emitting one row per control w
 `expected` and `actual` side by side. Twenty controls covering structure, ownership, metadata
 coverage, tag vocabulary, the full privilege matrix, policies and data invariants, plus **C0**,
 the positive control that proves the access checks can see anything. C0 was run while the
-suite was built but was missing from the published file until October 2026; it has been added
-and not yet run in that form.
+suite was built but was missing from the published file until October 2026. It has been added,
+and passed when first run in that form on 2026-12-07.
 
 **The split is the point.** Writing the assertions directly means getting the expected values
 from one of two bad places: memory, which invents a state that was never designed, or the

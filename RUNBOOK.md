@@ -57,7 +57,8 @@ clean run that reproduces a state which was never built, and would have deleted 
 evidence that the suite does anything. Run 19, then run 18 again: watching a check stop
 failing is worth more than watching it pass the first time. `19` also carries the ownership
 transfers for six tables that were fixed by hand on Sep 24 and never saved. They are
-reconstructed rather than recovered, and are marked as such in the script.
+reconstructed rather than recovered, and are marked as such in the script. They were run as
+written on 2026-12-08 and changed nothing, because ownership was already correct.
 
 ---
 
@@ -391,7 +392,8 @@ Catalog level does not mean every table. The rule reaches only a table whose reg
 carries the label, so a table built without it becomes a way around the rule. The quarantine of
 rejected customers was one. An analyst restricted to Europe could read all 60 rejected rows, 31
 of them from outside Europe. Since 2026-12-08 its region column carries the label too
-([`09_silver.sql`](sql/09_silver.sql)), a change not yet re-run on the workspace. Orders have no
+([`09_silver.sql`](sql/09_silver.sql)). Run on 2026-12-08, it left the same analyst 29 rejected
+rows, all European, while the owner still sees 60. Orders have no
 region column, so the rule cannot reach `silver.orders` or the order quarantine. Scoping orders
 by region would need the customer's region joined in, which this build does not do.
 
@@ -637,6 +639,7 @@ Confirmed with a second account, one persona at a time:
 |---|---|---|---|---|
 | Schemas visible | all five | `silver`, `gold` | all five *(metadata only)* | none |
 | `silver.customers` | 4,940 rows, real values | **1,684 rows, masked, Europe only** | denied | — |
+| `silver.quarantine_customers` *(2026-12-08)* | 60 rows | **29 rows, Europe only** | not tested | — |
 | `gold` aggregates | 304 groups | **54 groups, Europe only** | denied | — |
 | `bronze` (raw) | readable | **denied at `USE SCHEMA`** | denied | — |
 | Audit log | readable | denied | **1,344 events** | — |
@@ -779,8 +782,8 @@ because everything keeps working. Asserting that **no grant exists outside the m
 half that has no natural discovery path, and it is worth showing over any amount of green.
 It is only evidence alongside **C0**, the positive control proving the check can see the
 grants at all. Without C0, C2 passes on an empty result. C0 was run while the suite was built
-but was missing from the published file until October 2026; it is now there, and has not yet
-been run in that form.
+but was missing from the published file until October 2026. Run in that form on 2026-12-07, it
+passed, seeing all 19 grants.
 
 ### What the audit log does not see
 

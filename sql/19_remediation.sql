@@ -113,7 +113,10 @@ GROUP BY 1, 2;
 --    THESE STATEMENTS ARE RECONSTRUCTED, NOT RECOVERED. No record of the originals
 --    survives. The object list is certain: the six CREATE TABLE statements in 09 and 10,
 --    and the Sep 24 check in 06 confirming that only audit_log was left out. The statement
---    form is the one 06 uses for every other table. Not yet run in this file.
+--    form is the one 06 uses for every other table.
+--    RUN AS WRITTEN 2026-12-08: all six succeeded and changed nothing, since ownership was
+--    already correct (suite A4 PASS on 2026-12-07); the 06 check then returned exactly
+--    governance | audit_log. This proves the statements, not the Sep 24 originals.
 -- ===========================================================================
 ALTER TABLE prod_commerce.silver.customers               OWNER TO `commerce_data_owners`;
 ALTER TABLE prod_commerce.silver.quarantine_customers    OWNER TO `commerce_data_owners`;
