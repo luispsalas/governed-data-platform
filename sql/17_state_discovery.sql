@@ -229,7 +229,9 @@ SHOW TBLPROPERTIES prod_commerce.gold.customer_profile_anonymized;
 -- statement. **The absence of a branch in one statement's grammar is not the absence of the
 -- capability** - check the sibling statement before generalizing from a single doc page.
 -- (What DOES still stand, established separately: a view can carry no column mask and no row
---  filter. Views are second-class for ENFORCEMENT, not for classification.)
+--  filter. Views are second-class for ENFORCEMENT, not for classification. Narrowed
+--  2026-12-08: that holds for TABLE-LEVEL masks and filters. ABAC policies on views are
+--  now documented as a Beta behind a workspace preview, not tested here.)
 --
 -- THE JUDGEMENT CALL ON request_params, recorded because it is the kind that gets made
 -- silently: it is a MAP that can carry statement text and object names, and it is tempting to
