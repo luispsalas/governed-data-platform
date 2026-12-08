@@ -3,9 +3,9 @@ data/
 *.csv
 
 # Private working material must never land here. This repo is deliberately a
-# SEPARATE folder from projects/governed-lakehouse-poc/ so that an ignore rule is
-# not the only thing standing between private notes and a public commit; these
-# patterns are a backstop, not the boundary.
+# SEPARATE folder from the private working notes, so that an ignore rule is not
+# the only thing standing between them and a public commit. These patterns are a
+# backstop, not the boundary.
 CONTEXT.md
 *.mirror.md
 notes/
