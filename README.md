@@ -193,3 +193,9 @@ fixed, so the files are byte-identical every time.
 
 Screenshots have been cropped and checked so they carry no account, workspace, or host
 identifiers.
+
+## How it was built
+
+Built with an AI coding assistant (Claude Code), which wrote the SQL scripts, the checks and
+these documents. Every statement was run on the workspace by hand, each role was tested from a
+second account, and the design decisions recorded in the runbook were made by the author.
