@@ -875,7 +875,10 @@ location**. That is a change to how people create catalogs, not just a configura
 
 A metastore admin manages access to every securable object across every attached workspace, and
 can **delete the metastore**, which makes everything it manages inaccessible. There is no
-catalog-level blast radius on that action.
+catalog-level blast radius on that action. Managed table data and metadata are deleted after 30
+days, while external table data in cloud storage is untouched. A Public Preview API can restore a
+deleted metastore within 5 days, but only by its ID, and deleted metastores cannot be listed.
+Record the metastore ID before anyone deletes it.
 
 Databricks' own guidance is worth following literally: the role is **optional**, and where a
 configuration task needs it, assign yourself, do the task, and unassign yourself afterwards.
@@ -900,7 +903,7 @@ verification. It does not demonstrate metastore provisioning, multi-region topol
 identity federation. Those are account-administration tasks, and a single Free Edition
 workspace is the wrong instrument for them.
 
-*Verified against the current Databricks Unity Catalog documentation, September 2026.*
+*Verified against the current Databricks Unity Catalog documentation, September 2026, and again in December 2026.*
 
 ---
 
