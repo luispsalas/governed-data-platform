@@ -64,7 +64,7 @@ The result, for the same query on the same table:
 | | Data owner sees | Analyst sees |
 |---|---|---|
 | `first_name` | `Rüdiger` | `***` |
-| `email` | `rudiger.poelitz@example.de` | `r***@example.de` |
+| `email` | `rudiger.poelitz@example.com` | `r***@example.com` |
 | `national_id` | `696-55-1549` | `e01159252fdfff4cb5f7c2f9...` |
 | `date_of_birth` | `1951-05-18` | `1951-01-01` *(year only)* |
 | rows returned | 4,940 (all regions) | 1,684 (Europe only) |
@@ -188,8 +188,21 @@ with [Faker](https://faker.readthedocs.io/), including deliberate defects: missi
 negative amounts, orders belonging to customers who do not exist, so that the data quality
 rules have something real to catch.
 
-The CSVs are not committed. `python generate_data.py` reproduces them exactly: the seed is
-fixed, so the files are byte-identical every time.
+The CSVs are not committed. To generate them, install the Faker version the script was tested
+with, since another version may produce different values:
+
+```bash
+pip install faker==40.39.0
+python generate_data.py
+```
+
+The seed and the reference date (2026-09-21) are fixed, so the files are byte-identical every
+time, whatever day you run it.
+
+Every generated email uses `example.com`, a domain reserved for documentation. The build
+recorded in this repo ran on an earlier version of the files that had several email providers,
+which is why results recorded in the SQL scripts show other domains. All other columns are the
+same.
 
 Screenshots have been cropped and checked so they carry no account, workspace, or host
 identifiers.

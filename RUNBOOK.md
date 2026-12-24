@@ -358,7 +358,7 @@ Masking is not deletion. Each choice keeps something analytically useful:
 | Kind of data | What an analyst sees | What survives |
 |---|---|---|
 | name, address, phone | `***` | Nothing, since there is no analysis these serve |
-| email | `r***@example.de` | The domain, so provider mix stays answerable |
+| email | `r***@example.com` | The domain, so provider mix stays answerable |
 | payment card | `****4321` | The last four, enough to match a support enquiry |
 | national ID | 64-character hash | Consistency. The same person hashes the same every time, so records still count and join |
 | date of birth | year only | Age analysis, while the exact date stops being a re-identification key |

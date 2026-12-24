@@ -1,6 +1,8 @@
 """Generate synthetic PII data for the Governed Data Platform.
 
-Everything here is fake (Faker). Fixed seed, so every run produces the same files.
+Everything here is fake (Faker). The seed and the reference date are fixed, so with
+Faker 40.39.0 every run produces the same files on any day. Another Faker version may
+produce different values.
 
 Output (in data/):
   customers.csv  ~5,000 rows  - PII-heavy: names, email, phone, birth date, national ID, address
@@ -10,7 +12,8 @@ A small share of rows carry deliberate defects (null email, negative amount,
 future order date, unknown customer) so the Phase 5 data-quality rules have
 something to catch. Rates are set in DEFECT_RATE.
 
-Run:  .venv/bin/python generate_data.py
+Run:  pip install faker==40.39.0
+      python generate_data.py
 """
 
 import csv
@@ -23,6 +26,8 @@ from faker import Faker
 SEED = 42
 N_CUSTOMERS = 5000
 N_ORDERS = 20000
+REFERENCE_DATE = date(2026, 9, 21)  # stands in for "today", so output does not depend on the run date
+EMAIL_DOMAIN = "example.com"  # reserved for documentation, so no address can reach a real mailbox
 DEFECT_RATE = 0.01  # about 1% of rows get one data-quality defect
 
 # region -> list of (country, Faker locale); regions drive the row filter in Phase 3
@@ -55,6 +60,15 @@ def national_id(f):
         return f.bothify("??#########").upper()
 
 
+def birth_date(f, youngest=18, oldest=85):
+    # f.date_of_birth() measures ages from the current day. This makes the same random
+    # draw over the same range, measured from REFERENCE_DATE.
+    earliest = REFERENCE_DATE.replace(year=REFERENCE_DATE.year - oldest - 1)
+    latest = REFERENCE_DATE.replace(year=REFERENCE_DATE.year - youngest)
+    drawn = f.date_time_ad(start_datetime=earliest, end_datetime=latest).date()
+    return max(drawn, earliest + timedelta(days=1))  # on `earliest` itself the age would be oldest + 1
+
+
 def make_customers():
     rows = []
     regions = list(REGION_WEIGHTS)
@@ -64,7 +78,8 @@ def make_customers():
         country, _ = random.choice(REGIONS[region])
         f = fakers[country]
         first, last = f.first_name(), f.last_name()
-        email = f"{first}.{last}{random.randint(1, 999)}@{f.free_email_domain()}".lower().replace(" ", "")
+        f.free_email_domain()  # discarded: removing this draw would change every later column
+        email = f"{first}.{last}{random.randint(1, 999)}@{EMAIL_DOMAIN}".lower().replace(" ", "")
         if random.random() < DEFECT_RATE:
             email = ""  # defect: missing email
         rows.append({
@@ -73,7 +88,7 @@ def make_customers():
             "last_name": last,
             "email": email,
             "phone": f.phone_number(),
-            "date_of_birth": f.date_of_birth(minimum_age=18, maximum_age=85).isoformat(),
+            "date_of_birth": birth_date(f).isoformat(),
             "national_id": national_id(f),
             "street_address": f.street_address().replace("\n", " "),
             "city": f.city(),
@@ -89,12 +104,11 @@ def make_customers():
 
 def make_orders(customers):
     rows = []
-    today = date(2026, 9, 21)
     for i in range(1, N_ORDERS + 1):
         c = random.choice(customers)
         f = fakers[c["country"]]
         created = date.fromisoformat(c["created_at"])
-        order_date = created + timedelta(days=random.randint(0, max(1, (today - created).days)))
+        order_date = created + timedelta(days=random.randint(0, max(1, (REFERENCE_DATE - created).days)))
         amount = round(random.lognormvariate(3.8, 0.9), 2)
         customer_id = c["customer_id"]
 
@@ -103,7 +117,7 @@ def make_orders(customers):
             if defect == "negative_amount":
                 amount = -amount
             elif defect == "future_date":
-                order_date = today + timedelta(days=random.randint(1, 365))
+                order_date = REFERENCE_DATE + timedelta(days=random.randint(1, 365))
             else:
                 customer_id = f"C{random.randint(90000, 99999)}"
 

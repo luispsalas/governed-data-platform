@@ -91,12 +91,12 @@
   <g>
     <rect x="1014" y="76" width="226" height="64" rx="8" fill="#161B21" stroke="#2C3742"/>
     <text x="1030" y="98" font-size="13" font-weight="600" fill="#E6EDF3">Data owner</text>
-    <text x="1030" y="116" font-size="11" fill="#8B949E">rudiger.poelitz@example.de</text>
+    <text x="1030" y="116" font-size="11" fill="#8B949E">rudiger.poelitz@example.com</text>
     <text x="1030" y="131" font-size="11" fill="#8B949E">4,940 rows · all regions</text>
 
     <rect x="1014" y="178" width="226" height="64" rx="8" fill="#161B21" stroke="#FF3621" stroke-opacity="0.5"/>
     <text x="1030" y="200" font-size="13" font-weight="600" fill="#E6EDF3">Analyst</text>
-    <text x="1030" y="218" font-size="11" fill="#3FD0DA">r***@example.de</text>
+    <text x="1030" y="218" font-size="11" fill="#3FD0DA">r***@example.com</text>
     <text x="1030" y="233" font-size="11" fill="#8B949E">1,684 rows · Europe only</text>
   </g>
 

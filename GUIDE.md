@@ -93,7 +93,7 @@ That last question deserves its own paragraph. **Protection that destroys the an
 of the data is not a control, it is an outage**, and it gets reversed the first time a
 stakeholder complains. It is also the question that produces the interesting design work:
 
-- Masking an email to `***` protects it and answers nothing. Masking it to `r***@example.de`
+- Masking an email to `***` protects it and answers nothing. Masking it to `r***@example.com`
   keeps the domain, so *"which providers do our customers use"* still works.
 - Hashing a national ID consistently means records can still be counted and joined without
   any of them naming a person.
