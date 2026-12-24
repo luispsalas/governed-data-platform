@@ -59,7 +59,14 @@ WHERE table_schema = 'gold' ORDER BY table_name;
 --    statement's grammar is not a missing capability.
 -- ===========================================================================
 ALTER TABLE prod_commerce.governance.audit_log ALTER COLUMN event_time     SET TAGS ('classification' = 'internal');
-ALTER TABLE prod_commerce.governance.audit_log ALTER COLUMN user_email     SET TAGS ('classification' = 'restricted', 'pii_type' = 'email');
+-- NO pii_type ON user_email, ON PURPOSE (changed 2026-12-24). It was tagged 'email' until then.
+-- Catalog policies cover views since 2026-12-08, so the tag brought mask_email onto this view,
+-- above the mask Databricks keeps on system.access.audit. The auditor's query then failed with
+-- UNSUPPORTED_NESTED_ROW_OR_COLUMN_ACCESS_POLICY, while the exempt owner saw nothing wrong.
+-- Without the tag the auditor reads real emails, so SELECT on this view is the control.
+-- If you ran the earlier version, remove the tag:
+--   ALTER TABLE prod_commerce.governance.audit_log ALTER COLUMN user_email UNSET TAGS ('pii_type');
+ALTER TABLE prod_commerce.governance.audit_log ALTER COLUMN user_email     SET TAGS ('classification' = 'restricted');
 ALTER TABLE prod_commerce.governance.audit_log ALTER COLUMN service_name   SET TAGS ('classification' = 'internal');
 ALTER TABLE prod_commerce.governance.audit_log ALTER COLUMN action_name    SET TAGS ('classification' = 'internal');
 ALTER TABLE prod_commerce.governance.audit_log ALTER COLUMN request_params SET TAGS ('classification' = 'internal');

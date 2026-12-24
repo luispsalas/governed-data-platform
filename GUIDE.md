@@ -411,10 +411,19 @@ suite that omits it silently is worse than one that names the hole.
 
 ### 3. The documented alternative to policies is weaker at being audited
 
-A view cannot take a table-level row filter or column mask. ABAC policies on views do exist,
-but as a Beta that a workspace admin has to switch on, on Databricks Runtime 19 or above
-([ABAC requirements and limitations](https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/requirements)), and this project has not
-tested them. Without that Beta, the documented alternative is a
+A view cannot take a table-level row filter or column mask. It can take ABAC policies, which
+became generally available on views on December 8, 2026 and need Databricks Runtime 19 or above
+([ABAC requirements and limitations](https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/requirements)).
+In some workspaces an admin still has to switch them on.
+
+This project met that change by accident. The audit view's email column carried the
+`pii_type = email` tag, so the catalog's email mask started to apply to the view. Databricks
+keeps a mask of its own on the system table underneath, and the auditor's query failed because
+the two could not be nested. The owner is exempt from the mask and saw no error. The tag is gone
+from [`19_remediation.sql`](sql/19_remediation.sql), and access to the view is now the control.
+**When a platform extends what a policy covers, test again as the people it applies to.**
+
+Where policies on views are not available, the documented alternative is a
 **dynamic view**, with the access logic written into the view's SQL, and the vendor names its own
 drawbacks ([ABAC vs table-level filters and
 masks](https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/abac-vs-rls-cm)).
