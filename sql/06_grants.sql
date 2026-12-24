@@ -54,6 +54,9 @@ GRANT USE CATALOG ON CATALOG prod_commerce TO `auditor`;
 -- A Unity Catalog view reads its source with the OWNER's rights, so it must stay owned by
 -- an identity that can read system.access (the primary account) - do NOT transfer it
 -- to commerce_data_owners, which has no system access.
+-- The owner's rights do not cover everything: Databricks still omits four request_params keys that
+-- hold SQL definitions, depending on who READS the view. Events that name the catalog only there
+-- are missing for the auditor (2026-12-24: 7,217 events against the owner's 7,228).
 CREATE OR REPLACE VIEW prod_commerce.governance.audit_log
 COMMENT 'Audit events that concern the prod_commerce catalog, from system.access.audit. Owned by an identity with system-table access; auditors read this view instead of the system catalog.'
 AS SELECT event_time, user_identity.email AS user_email, service_name, action_name,

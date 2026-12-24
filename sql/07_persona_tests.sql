@@ -85,10 +85,10 @@ SHOW TABLES IN prod_commerce.gold;                     -- allowed; empty until P
 -- CONFIRMED Sep 22 2026 (after adding USE CATALOG; BROWSE alone denied everything):
 --   signature  -> gold, bronze, governance, silver, landing   (ALL five: BROWSE is catalog-wide
 --                 metadata discovery - the auditor sees MORE metadata than the analyst)
---   audit view -> 1344 events                                  (view runs with its owner's rights)
+--   audit view -> 1344 events                                  (view uses its owner's access; see 06)
 --   bronze     -> INSUFFICIENT_PERMISSIONS: USE SCHEMA on 'prod_commerce.bronze'  (no data at all)
 SELECT COUNT(*) FROM prod_commerce.bronze.customers;   -- expect PERMISSION_DENIED
-SELECT COUNT(*) AS events FROM prod_commerce.governance.audit_log;  -- > 0 (view, owner's rights)
+SELECT COUNT(*) AS events FROM prod_commerce.governance.audit_log;  -- > 0, a little below the owner's count (see 06)
 SELECT event_time, action_name FROM prod_commerce.governance.audit_log
 ORDER BY event_time DESC LIMIT 10;                     -- readable
 -- In the UI: Catalog Explorer shows prod_commerce's schemas, tables, column descriptions

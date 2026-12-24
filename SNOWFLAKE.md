@@ -18,9 +18,10 @@ inferring.
 **Both platforms do tag-driven policy.** It is tempting to assume that Databricks has ABAC while Snowflake has
 only hand-applied masking policies, and that is wrong: Snowflake has had tag-based masking
 for years, and documents tag-based policies as attribute-based access control. (Tag-based
-*row access* policies are still in public preview as of October 2026, per the
-[ABAC using tag-based policies](https://docs.snowflake.com/en/user-guide/tag-based-policies) page;
-a row access policy attached directly to a table is generally available.) The
+*row access* policies are generally available too, per the
+[ABAC using tag-based policies](https://docs.snowflake.com/en/user-guide/tag-based-policies) page,
+read in December 2026. Putting several of them on one table is
+[still in preview](https://docs.snowflake.com/en/release-notes/preview-features).) The
 two models are genuinely similar in intent. **The differences are mechanical, and the
 mechanics are where designs break.**
 

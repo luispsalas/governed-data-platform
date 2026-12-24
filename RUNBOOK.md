@@ -799,6 +799,16 @@ an unnamed boundary reads as complete coverage**, and an auditor pointed at this
 reasonably assume it answers "who read this data" in every case. It answers it for every case
 *this build has*.
 
+**An auditor also sees slightly less than the owner does.** On 2026-12-24 the same count over the
+audit view returned 7,228 events for the owner and 7,217 for the auditor, with no error or
+warning. Databricks leaves out four request fields that hold SQL definitions unless the reader is
+an account admin or a member of the `databricks_pii_access` group
+([Access masked request parameters](https://docs.databricks.com/aws/en/admin/system-tables/audit-logs)).
+The view keeps an event when its request fields mention this catalog, so an event that names the
+catalog only in one of those four fields disappears for the auditor. Counting as the owner without
+those fields gives 7,217, which accounts for the whole difference. By the
+documentation, adding the auditor to that group closes the gap. That has not been tested here.
+
 ### The honest bottom line
 
 **A control that works and a control you can evidence are different achievements.** Everything
